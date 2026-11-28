@@ -127,7 +127,6 @@
       gap: 8px;
     }
 
-    /* İlerleme Çubukları */
     .progress-wrap {
       width: 100%;
       height: 8px;
@@ -142,9 +141,8 @@
       transition: width 0.3s ease;
     }
 
-    /* Form Elemanları */
     .input-row { display: flex; gap: 8px; margin-top: 10px; }
-    input[type="text"], input[type="number"] {
+    input[type="text"], input[type="number"], input[type="password"] {
       width: 100%;
       background: var(--input-bg);
       border: 1px solid var(--card-border);
@@ -172,6 +170,7 @@
       transition: transform 0.1s, opacity 0.15s;
     }
     .btn:active { transform: scale(0.95); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-blue { background: var(--blue); }
     .btn-green { background: var(--green); }
     .btn-purple { background: var(--purple); }
@@ -179,7 +178,6 @@
     .btn-ghost { background: #1e293b; color: var(--text); }
     .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
 
-    /* Liste Elemanları */
     .list-item {
       display: flex;
       align-items: center;
@@ -211,7 +209,6 @@
     }
     .del-btn:hover { color: var(--red); }
 
-    /* İstatistik Kutuları */
     .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .stat-box {
       background: var(--input-bg);
@@ -222,12 +219,58 @@
     .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     .stat-val { font-size: 20px; font-weight: 800; }
 
-    /* Su Sayacı */
     .water-row { display: flex; justify-content: space-between; align-items: center; }
     .water-count { font-size: 26px; font-weight: 800; color: var(--green); }
     .water-btns { display: flex; gap: 8px; }
 
-    /* Alt Menü */
+    /* AI Sohbet Stilleri */
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 4px 2px;
+      margin-bottom: 12px;
+    }
+    .msg {
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      max-width: 88%;
+      white-space: pre-wrap;
+    }
+    .msg.user {
+      background: var(--blue);
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.bot {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .quick-prompts {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .chip {
+      background: #1e293b;
+      border: 1px solid var(--card-border);
+      color: var(--muted);
+      font-size: 11.5px;
+      padding: 6px 10px;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--purple); }
+
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -284,7 +327,6 @@
       <section id="today" class="screen active">
         <h2 style="color: var(--blue);"><i data-lucide="zap"></i> Bugün</h2>
 
-        <!-- Günlük Skor -->
         <div class="card">
           <div class="card-header" style="margin-bottom:4px;">
             <div class="card-title" style="margin-bottom:0;"><i data-lucide="gauge" style="width:16px; color: var(--blue);"></i> Günlük İlerleme</div>
@@ -295,7 +337,6 @@
           </div>
         </div>
 
-        <!-- Su Takibi -->
         <div class="card">
           <div class="card-title"><i data-lucide="droplets" style="width:16px; color: var(--green);"></i> Su Takibi (Hedef: 10 Bardak)</div>
           <div class="water-row">
@@ -310,7 +351,6 @@
           </div>
         </div>
 
-        <!-- Görevler & Bakım -->
         <div class="card">
           <div class="card-title"><i data-lucide="check-circle-2" style="width:16px; color: var(--blue);"></i> Günlük Rutin & Görevler</div>
           <div id="taskList"></div>
@@ -404,13 +444,37 @@
       <!-- 5. AI ASİSTAN -->
       <section id="ai" class="screen">
         <h2 style="color: var(--purple);"><i data-lucide="sparkles"></i> KFlow AI</h2>
+
+        <!-- API Anahtarı Kutusu -->
+        <div class="card" id="apiKeyCard">
+          <div class="card-title"><i data-lucide="key-round" style="width:16px; color: var(--purple);"></i> Gemini API Anahtarı</div>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">Anahtarın sadece bu cihazda saklanır, kimseyle paylaşılmaz.</p>
+          <div class="input-row">
+            <input type="password" id="apiKeyInput" placeholder="AIzaSy... anahtarını yapıştır" />
+            <button class="btn btn-purple" onclick="saveApiKey()">Kaydet</button>
+          </div>
+        </div>
+
+        <!-- Sohbet Alanı -->
         <div class="card">
-          <div class="card-title"><i data-lucide="bot" style="width:16px; color: var(--purple);"></i> Kişisel Yapay Zeka Koçun</div>
-          <p style="color: var(--muted); font-size: 14px; line-height: 1.5; margin-bottom: 12px;">
-            4. Kısım çalışmasında buraya <strong>Gemini API</strong> bağlayacağız. O gün içtiğin suyu, aldığın proteini, görevlerini ve bütçeni okuyup sana özel tavsiyeler verecek.
-          </p>
-          <div style="background: var(--input-bg); border: 1px dashed var(--purple); border-radius: 12px; padding: 12px; font-size: 13px; color: var(--muted);">
-            Durum: Altyapı hazır, API bağlantısı bekleniyor.
+          <div class="card-header">
+            <div class="card-title" style="margin-bottom:0;"><i data-lucide="bot" style="width:16px; color: var(--purple);"></i> Kişisel Koç</div>
+            <button class="btn btn-ghost btn-sm" onclick="toggleApiKeyBox()"><i data-lucide="settings" style="width:13px;"></i> Anahtar</button>
+          </div>
+
+          <div class="quick-prompts">
+            <button class="chip" onclick="quickAsk('Bugünkü verilerime bakıp kısa bir analiz ve tavsiye ver.')">Bugün nasılım?</button>
+            <button class="chip" onclick="quickAsk('Eksik kalan protein ve kalorim için pratik yemek öner.')">Ne yiyeyim?</button>
+            <button class="chip" onclick="quickAsk('Bütçe hedeflerime ve projelerime göre bu hafta neye odaklanayım?')">Haftalık odak</button>
+          </div>
+
+          <div class="chat-box" id="chatBox">
+            <div class="msg bot">Selam! Ben KFlow AI. Bugünkü suyunu, görevlerini, sporunu ve bütçeni görebiliyorum. Bana ne sormak istersin?</div>
+          </div>
+
+          <div class="input-row">
+            <input type="text" id="aiInput" placeholder="KFlow AI'ye bir şey sor..." onkeypress="if(event.key==='Enter') sendToAI()" />
+            <button class="btn btn-purple" id="aiSendBtn" onclick="sendToAI()"><i data-lucide="send" style="width:15px;"></i></button>
           </div>
         </div>
       </section>
@@ -438,8 +502,8 @@
 
   <script>
     const STORAGE_KEY = 'kflow_data_v1';
+    const API_KEY_STORAGE = 'kflow_gemini_key';
 
-    // Varsayılan başlangıç verileri
     const defaultData = {
       water: 0,
       tasks: [
@@ -451,15 +515,10 @@
       protein: 0,
       weight: '',
       workouts: [],
-      projects: [
-        { id: 1, name: 'İngilizce Gelişim', progress: 30 }
-      ],
-      goals: [
-        { id: 1, name: 'Hedef Birikim', saved: 0, target: 500 }
-      ]
+      projects: [{ id: 1, name: 'İngilizce Gelişim', progress: 30 }],
+      goals: [{ id: 1, name: 'Hedef Birikim', saved: 0, target: 500 }]
     };
 
-    // Veriyi tarayıcı hafızasından yükle
     let data = loadData();
     function loadData() {
       try {
@@ -475,11 +534,9 @@
       renderAll();
     }
 
-    // Tarih
     const opts = { day: 'numeric', month: 'long', weekday: 'short' };
     document.getElementById('todayDate').textContent = new Date().toLocaleDateString('tr-TR', opts);
 
-    // Sekme değiştirme
     function openTab(tabId, btn) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -487,7 +544,6 @@
       btn.classList.add('active');
     }
 
-    // --- BUGÜN İŞLEMLERİ ---
     function changeWater(delta) {
       data.water = Math.max(0, Math.min(20, data.water + delta));
       saveData();
@@ -514,7 +570,7 @@
     }
 
     function resetDaily() {
-      if (!confirm('Yeni gün başlatılsın mı? Su, günlük görev tikleri ve bugünkü kalori/protein sıfırlanacak (projelerin ve birikimlerin korunur).')) return;
+      if (!confirm('Yeni gün başlatılsın mı? Su, günlük görev tikleri ve bugünkü kalori/protein sıfırlanacak.')) return;
       data.water = 0;
       data.calories = 0;
       data.protein = 0;
@@ -522,7 +578,6 @@
       saveData();
     }
 
-    // --- SPOR & BESLENME ---
     function addMacro() {
       const cal = parseInt(document.getElementById('calInput').value) || 0;
       const prot = parseInt(document.getElementById('protInput').value) || 0;
@@ -558,7 +613,6 @@
       saveData();
     }
 
-    // --- GELİŞİM & PROJELER ---
     function addProject() {
       const inp = document.getElementById('projectInput');
       const name = inp.value.trim();
@@ -579,7 +633,6 @@
       saveData();
     }
 
-    // --- BÜTÇE & HEDEFLER ---
     function addGoal() {
       const name = document.getElementById('goalName').value.trim();
       const target = parseFloat(document.getElementById('goalTarget').value);
@@ -591,7 +644,7 @@
     }
 
     function addMoneyToGoal(id) {
-      const amountStr = prompt('Kaç € eklemek (veya çıkarmak için - işaretiyle yaz) istiyorsun?');
+      const amountStr = prompt('Kaç € eklemek (veya çıkarmak için - ile) istiyorsun?');
       if (amountStr === null) return;
       const amount = parseFloat(amountStr);
       if (isNaN(amount)) return;
@@ -605,107 +658,173 @@
       saveData();
     }
 
-    // --- EKRANI ÇİZ ---
+    // --- AI ASİSTAN ---
+    function checkApiKeyUI() {
+      const key = localStorage.getItem(API_KEY_STORAGE);
+      document.getElementById('apiKeyCard').style.display = key ? 'none' : 'block';
+    }
+
+    function toggleApiKeyBox() {
+      const card = document.getElementById('apiKeyCard');
+      card.style.display = card.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (!key) return;
+      localStorage.setItem(API_KEY_STORAGE, key);
+      document.getElementById('apiKeyInput').value = '';
+      checkApiKeyUI();
+      addChatMsg('API anahtarın kaydedildi! Artık bana her şeyi sorabilirsin.', 'bot');
+    }
+
+    function addChatMsg(text, sender) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'msg ' + sender;
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    function quickAsk(promptText) {
+      document.getElementById('aiInput').value = promptText;
+      sendToAI();
+    }
+
+    async function sendToAI() {
+      const inp = document.getElementById('aiInput');
+      const question = inp.value.trim();
+      if (!question) return;
+
+      const apiKey = localStorage.getItem(API_KEY_STORAGE);
+      if (!apiKey) {
+        addChatMsg('Önce yukarıdan Gemini API anahtarını kaydetmelisin.', 'bot');
+        document.getElementById('apiKeyCard').style.display = 'block';
+        return;
+      }
+
+      addChatMsg(question, 'user');
+      inp.value = '';
+
+      const btn = document.getElementById('aiSendBtn');
+      btn.disabled = true;
+      const loadingMsg = addChatMsg('Düşünüyor...', 'bot');
+
+      // Kullanıcının güncel KFlow verilerini özetle
+      const context = `
+        Sen KFlow uygulamasının içindeki samimi, motive edici ve kısa cevaplar veren kişisel koçsun. Türkçe konuş.
+        Kullanıcının bugünkü canlı verileri:
+        - Su: ${data.water}/10 bardak
+        - Kalori: ${data.calories}/2200 kcal, Protein: ${data.protein}/130g
+        - Güncel Kilo: ${data.weight || 'Girilmedi'} kg
+        - Görevler: ${data.tasks.map(t => `${t.text} (${t.done ? 'Yapıldı' : 'Bekliyor'})`).join(', ')}
+        - Son Antrenmanlar: ${data.workouts.slice(0, 3).map(w => w.text).join(', ') || 'Yok'}
+        - Projeler: ${data.projects.map(p => `${p.name} (%${p.progress})`).join(', ')}
+        - Birikim Hedefleri: ${data.goals.map(g => `${g.name}: ${g.saved}€/${g.target}€`).join(', ')}
+        Kullanıcının sorusu: ${question}
+      `;
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: context }] }]
+          })
+        });
+        const json = await res.json();
+        if (json.error) {
+          loadingMsg.textContent = 'Hata: ' + json.error.message;
+        } else {
+          loadingMsg.textContent = json.candidates[0].content.parts[0].text;
+        }
+      } catch (err) {
+        loadingMsg.textContent = 'Bağlantı hatası oluştu. İnternetini ve API anahtarını kontrol et.';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     function renderAll() {
-      // Su
       document.getElementById('waterVal').textContent = data.water;
       document.getElementById('waterBar').style.width = Math.min(100, (data.water / 10) * 100) + '%';
 
-      // Görevler
       const taskList = document.getElementById('taskList');
-      if (data.tasks.length === 0) {
-        taskList.innerHTML = '<div class="empty-msg">Henüz görev eklenmedi.</div>';
-      } else {
-        taskList.innerHTML = data.tasks.map(t => `
-          <div class="list-item">
-            <label class="task-label ${t.done ? 'done' : ''}">
-              <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id})">
-              <span>${t.text}</span>
-            </label>
-            <button class="del-btn" onclick="deleteTask(${t.id})"><i data-lucide="trash-2" style="width:16px;"></i></button>
-          </div>
-        `).join('');
-      }
+      taskList.innerHTML = data.tasks.length === 0 ? '<div class="empty-msg">Henüz görev eklenmedi.</div>' : data.tasks.map(t => `
+        <div class="list-item">
+          <label class="task-label ${t.done ? 'done' : ''}">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id})">
+            <span>${t.text}</span>
+          </label>
+          <button class="del-btn" onclick="deleteTask(${t.id})"><i data-lucide="trash-2" style="width:16px;"></i></button>
+        </div>
+      `).join('');
 
-      // Günlük Skor (%50 görevler, %50 su)
       const taskRatio = data.tasks.length ? data.tasks.filter(t => t.done).length / data.tasks.length : 1;
       const waterRatio = Math.min(1, data.water / 10);
       const totalPct = Math.round(((taskRatio * 0.6) + (waterRatio * 0.4)) * 100);
       document.getElementById('dailyPercent').textContent = totalPct + '%';
       document.getElementById('dailyProgressBar').style.width = totalPct + '%';
 
-      // Makro & Kilo
       document.getElementById('calVal').textContent = data.calories;
       document.getElementById('protVal').textContent = data.protein;
       document.getElementById('calBar').style.width = Math.min(100, (data.calories / 2200) * 100) + '%';
       document.getElementById('protBar').style.width = Math.min(100, (data.protein / 130) * 100) + '%';
       document.getElementById('weightDisplay').textContent = data.weight ? data.weight + ' kg' : '-- kg';
 
-      // Antrenmanlar
       const workoutList = document.getElementById('workoutList');
-      if (data.workouts.length === 0) {
-        workoutList.innerHTML = '<div class="empty-msg">Henüz antrenman kaydı yok.</div>';
-      } else {
-        workoutList.innerHTML = data.workouts.map(w => `
-          <div class="list-item">
-            <div>
-              <div style="font-size:14px;">${w.text}</div>
-              <div style="font-size:11px; color:var(--muted);">${w.date}</div>
-            </div>
-            <button class="del-btn" onclick="deleteWorkout(${w.id})"><i data-lucide="trash-2" style="width:16px;"></i></button>
+      workoutList.innerHTML = data.workouts.length === 0 ? '<div class="empty-msg">Henüz antrenman kaydı yok.</div>' : data.workouts.map(w => `
+        <div class="list-item">
+          <div>
+            <div style="font-size:14px;">${w.text}</div>
+            <div style="font-size:11px; color:var(--muted);">${w.date}</div>
           </div>
-        `).join('');
-      }
+          <button class="del-btn" onclick="deleteWorkout(${w.id})"><i data-lucide="trash-2" style="width:16px;"></i></button>
+        </div>
+      `).join('');
 
-      // Projeler
       const projectList = document.getElementById('projectList');
-      if (data.projects.length === 0) {
-        projectList.innerHTML = '<div class="empty-msg">Henüz proje eklenmedi.</div>';
-      } else {
-        projectList.innerHTML = data.projects.map(p => `
-          <div style="padding:12px 0; border-bottom:1px solid #1a2336;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <strong style="font-size:14px;">${p.name}</strong>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span style="font-size:12px; color:var(--purple); font-weight:700;">%${p.progress}</span>
-                <button class="btn btn-ghost btn-sm" onclick="updateProject(${p.id}, -10)">-10</button>
-                <button class="btn btn-purple btn-sm" onclick="updateProject(${p.id}, 10)">+10</button>
-                <button class="del-btn" onclick="deleteProject(${p.id})"><i data-lucide="trash-2" style="width:15px;"></i></button>
-              </div>
+      projectList.innerHTML = data.projects.length === 0 ? '<div class="empty-msg">Henüz proje eklenmedi.</div>' : data.projects.map(p => `
+        <div style="padding:12px 0; border-bottom:1px solid #1a2336;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <strong style="font-size:14px;">${p.name}</strong>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:12px; color:var(--purple); font-weight:700;">%${p.progress}</span>
+              <button class="btn btn-ghost btn-sm" onclick="updateProject(${p.id}, -10)">-10</button>
+              <button class="btn btn-purple btn-sm" onclick="updateProject(${p.id}, 10)">+10</button>
+              <button class="del-btn" onclick="deleteProject(${p.id})"><i data-lucide="trash-2" style="width:15px;"></i></button>
             </div>
-            <div class="progress-wrap"><div class="progress-fill" style="width:${p.progress}%; background:var(--purple);"></div></div>
           </div>
-        `).join('');
-      }
+          <div class="progress-wrap"><div class="progress-fill" style="width:${p.progress}%; background:var(--purple);"></div></div>
+        </div>
+      `).join('');
 
-      // Bütçe & Hedefler
       const totalSaved = data.goals.reduce((sum, g) => sum + g.saved, 0);
       document.getElementById('totalSaved').textContent = totalSaved.toLocaleString('tr-TR') + ' €';
 
       const goalList = document.getElementById('goalList');
-      if (data.goals.length === 0) {
-        goalList.innerHTML = '<div class="empty-msg">Henüz birikim hedefi eklenmedi.</div>';
-      } else {
-        goalList.innerHTML = data.goals.map(g => {
-          const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
-          return `
-            <div style="padding:12px 0; border-bottom:1px solid #1a2336;">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <div>
-                  <strong style="font-size:14px;">${g.name}</strong>
-                  <div style="font-size:12px; color:var(--muted);">${g.saved} € / ${g.target} € (%${pct})</div>
-                </div>
-                <div style="display:flex; align-items:center; gap:6px;">
-                  <button class="btn btn-amber btn-sm" onclick="addMoneyToGoal(${g.id})">+ Para</button>
-                  <button class="del-btn" onclick="deleteGoal(${g.id})"><i data-lucide="trash-2" style="width:15px;"></i></button>
-                </div>
+      goalList.innerHTML = data.goals.length === 0 ? '<div class="empty-msg">Henüz birikim hedefi eklenmedi.</div>' : data.goals.map(g => {
+        const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+        return `
+          <div style="padding:12px 0; border-bottom:1px solid #1a2336;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <div>
+                <strong style="font-size:14px;">${g.name}</strong>
+                <div style="font-size:12px; color:var(--muted);">${g.saved} € / ${g.target} € (%${pct})</div>
               </div>
-              <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:var(--amber);"></div></div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button class="btn btn-amber btn-sm" onclick="addMoneyToGoal(${g.id})">+ Para</button>
+                <button class="del-btn" onclick="deleteGoal(${g.id})"><i data-lucide="trash-2" style="width:15px;"></i></button>
+              </div>
             </div>
-          `;
-        }).join('');
-      }
+            <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:var(--amber);"></div></div>
+          </div>
+        `;
+      }).join('');
 
+      checkApiKeyUI();
       lucide.createIcons();
     }
 
