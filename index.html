@@ -7,7 +7,15 @@
   <meta name="theme-color" content="#090e1a" id="metaThemeColor">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
+  <style>
+    [hidden] { display: none !important; }
+    @media (display-mode: standalone) {
+      header {
+        padding-top: max(58px, calc(16px + env(safe-area-inset-top, 0px))) !important;
+      }
+    }
+  </style>
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icon.png">
@@ -398,6 +406,6 @@
 
   <p id="saveWarning" role="alert" hidden>Tarayıcı kaydı yapılamadı. Kapatmadan önce Ayarlar’dan yedek indir.</p>
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
