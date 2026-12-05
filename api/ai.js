@@ -3,15 +3,104 @@ module.exports = async function handler(req, res) {
   const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   const modelsToTry = [...new Set([
     primaryModel,
-    'gemini-3.8-flash-lite',
-    'gemini-flash-latest'
+    'gemini-flash-latest',
+    'gemini-3.8-flash-lite'
   ])];
 
+  function extractText(json) {
+    const parts = json.candidates?.[0]?.content?.parts || [];
+    const visible = parts.filter((p) => !p.thought && typeof p.text === 'string');
+    return (visible.length ? visible : parts)
+      .map((p) => p.text || '')
+      .join('\n')
+      .trim();
+  }
+
+  async function callModel(model, payload, timeoutMs) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const started = Date.now();
+
+    try {
+      const apiRes = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+
+      const raw = await apiRes.text();
+      let json;
+      try {
+        json = JSON.parse(raw);
+      } catch {
+        return { ok: false, fallbackable: true, ms: Date.now() - started, message: 'Geçersiz sunucu yanıtı.' };
+      }
+
+      if (!apiRes.ok || json.error) {
+        const msg = json.error?.message || `API hatası (${apiRes.status})`;
+        const fallbackable =
+          apiRes.status === 503 ||
+          apiRes.status === 429 ||
+          apiRes.status === 404 ||
+          /high demand|overloaded|unavailable|not found|no longer available/i.test(msg);
+        return { ok: false, fallbackable, ms: Date.now() - started, message: msg };
+      }
+
+      const out = extractText(json);
+      if (!out) {
+        return { ok: false, fallbackable: true, ms: Date.now() - started, message: 'Boş yanıt döndü.' };
+      }
+      return { ok: true, text: out, ms: Date.now() - started };
+    } catch (err) {
+      const isTimeout = err.name === 'AbortError';
+      return {
+        ok: false,
+        fallbackable: false,
+        ms: Date.now() - started,
+        message: isTimeout ? `Yanıt ${Math.round(timeoutMs / 1000)} sn içinde gelmedi.` : err.message
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // Tarayıcıdan /api/ai veya /api/ai?test=1 açıldığında teşhis verir
   if (req.method === 'GET') {
+    const isLiveTest = req.query && req.query.test === '1';
+    if (!isLiveTest || !apiKey) {
+      return res.status(200).json({
+        durum: 'KFlow AI sunucusu calisiyor',
+        apiAnahtariTanimliMi: Boolean(apiKey),
+        modeller: modelsToTry,
+        ipucu: 'Canli test icin adresin sonuna ?test=1 ekle'
+      });
+    }
+
+    const testResult = await callModel(
+      primaryModel,
+      { contents: [{ parts: [{ text: 'Sadece "Calisiyor" yaz.' }] }] },
+      18000
+    );
+
+    let flashModeller = [];
+    if (!testResult.ok) {
+      try {
+        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+        const listJson = await listRes.json();
+        flashModeller = (listJson.models || [])
+          .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent') && /flash/i.test(m.name))
+          .map((m) => m.name.replace('models/', ''));
+      } catch {}
+    }
+
     return res.status(200).json({
-      durum: 'KFlow AI sunucusu calisiyor',
-      apiAnahtariTanimliMi: Boolean(apiKey),
-      modeller: modelsToTry
+      denenenModel: primaryModel,
+      basariliMi: testResult.ok,
+      sureMs: testResult.ms,
+      yanitVeyaHata: testResult.ok ? testResult.text : testResult.message,
+      aktifFlashModeller: flashModeller
     });
   }
 
@@ -25,84 +114,23 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-  async function callModel(model, payload) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-
-    try {
-      const apiRes = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      });
-
-      const text = await apiRes.text();
-      let json;
-      try {
-        json = JSON.parse(text);
-      } catch {
-        return { ok: false, retryable: true, fallbackable: true, message: 'Geçersiz sunucu yanıtı.' };
-      }
-
-      if (!apiRes.ok || json.error) {
-        const msg = json.error?.message || `API hatası (${apiRes.status})`;
-        const isOverloaded =
-          apiRes.status === 503 ||
-          apiRes.status === 429 ||
-          /high demand|overloaded|unavailable/i.test(msg);
-        const isUnavailableModel =
-          apiRes.status === 404 ||
-          /not found|no longer available/i.test(msg);
-
-        return {
-          ok: false,
-          retryable: isOverloaded,
-          fallbackable: isOverloaded || isUnavailableModel,
-          message: msg
-        };
-      }
-
-      const out = json.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      if (!out) {
-        return { ok: false, retryable: true, fallbackable: true, message: 'Boş yanıt döndü.' };
-      }
-      return { ok: true, text: out };
-    } catch (err) {
-      const isTimeout = err.name === 'AbortError';
-      return {
-        ok: false,
-        retryable: false,
-        fallbackable: isTimeout,
-        message: isTimeout ? 'Yanıt süresi doldu.' : err.message
-      };
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
   async function askGemini(payload) {
-    let lastError = 'Sunucu yoğun.';
+    const deadline = Date.now() + 21000;
+    const errors = [];
 
     for (const model of modelsToTry) {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const result = await callModel(model, payload);
-        if (result.ok) return result.text;
+      const remaining = deadline - Date.now();
+      if (remaining < 4000) break;
 
-        lastError = result.message;
-        if (result.retryable && attempt === 0) {
-          await sleep(700);
-          continue;
-        }
-        if (result.fallbackable) break;
-        throw new Error(lastError);
-      }
+      const timeoutMs = model === primaryModel ? Math.min(18000, remaining) : Math.min(10000, remaining);
+      const result = await callModel(model, payload, timeoutMs);
+      if (result.ok) return result.text;
+
+      errors.push(`${model}: ${result.message}`);
+      if (!result.fallbackable) break;
     }
 
-    throw new Error(`AI şu an yanıt veremedi (${lastError}). Biraz sonra tekrar dene.`);
+    throw new Error(`AI yanıt veremedi (${errors.join(' | ')})`);
   }
 
   try {
@@ -136,7 +164,7 @@ Sadece şu JSON formatında dön:
         generationConfig: {
           responseMimeType: 'application/json',
           temperature: 0.3,
-          maxOutputTokens: 200
+          maxOutputTokens: 1024
         }
       });
 
@@ -154,7 +182,7 @@ Sadece şu JSON formatında dön:
       });
     }
 
-    // 2) KİŞİSEL KOÇ SOHBETİ (Gizlilik kutusu uyumlu)
+    // 2) KİŞİSEL KOÇ SOHBETİ
     if (mode === 'chat') {
       const question = typeof body.question === 'string' ? body.question.slice(0, 2000).trim() : '';
       if (!question) return res.status(400).json({ error: 'Soru boş olamaz.' });
@@ -176,7 +204,7 @@ Soru: ${question}`;
 
       const reply = await askGemini({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.5, maxOutputTokens: 300 }
+        generationConfig: { temperature: 0.5, maxOutputTokens: 1024 }
       });
 
       return res.status(200).json({ reply });
