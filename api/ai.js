@@ -30,7 +30,7 @@ module.exports = async function handler(req, res) {
   async function callModel(model, payload) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 9000);
+    const timer = setTimeout(() => controller.abort(), 8000);
 
     try {
       const apiRes = await fetch(url, {
@@ -94,7 +94,7 @@ module.exports = async function handler(req, res) {
 
         lastError = result.message;
         if (result.retryable && attempt === 0) {
-          await sleep(800);
+          await sleep(700);
           continue;
         }
         if (result.fallbackable) break;
@@ -102,7 +102,7 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    throw new Error('Google sunucuları şu an çok yoğun, 15-20 saniye sonra tekrar dene.');
+    throw new Error(`AI şu an yanıt veremedi (${lastError}). Biraz sonra tekrar dene.`);
   }
 
   try {
@@ -111,7 +111,9 @@ module.exports = async function handler(req, res) {
 
     // 1) YEMEK ANALİZİ
     if (mode === 'meal') {
-      const { text, imageBase64 } = body;
+      const text = typeof body.text === 'string' ? body.text.slice(0, 600).trim() : '';
+      const imageBase64 = typeof body.imageBase64 === 'string' ? body.imageBase64 : null;
+
       if (!text && !imageBase64) {
         return res.status(400).json({ error: 'Fotoğraf veya yemek açıklaması gerekli.' });
       }
@@ -152,20 +154,24 @@ Sadece şu JSON formatında dön:
       });
     }
 
-    // 2) KİŞİSEL KOÇ SOHBETİ
+    // 2) KİŞİSEL KOÇ SOHBETİ (Gizlilik kutusu uyumlu)
     if (mode === 'chat') {
-      const { question, summary } = body;
+      const question = typeof body.question === 'string' ? body.question.slice(0, 2000).trim() : '';
       if (!question) return res.status(400).json({ error: 'Soru boş olamaz.' });
 
-      const prompt = `Sen KFlow uygulamasındaki samimi, net kişisel koçsun. Türkçe ve en fazla 3 kısa cümleyle doğrudan cevap ver.
-Tarih: ${summary?.date || 'bugün'}
-Su: ${summary?.water || '0'} | Kalori: ${summary?.calories || '0'} | Protein: ${summary?.protein || '0'} | Kilo: ${summary?.weight || '-'}
-Öğünler: ${(summary?.meals || []).join(', ') || 'Yok'}
-Rutinler: ${(summary?.routines || []).join(', ') || 'Yok'}
-Görevler: ${(summary?.tasks || []).join(', ') || 'Yok'}
-Antrenman: ${(summary?.workouts || []).join(', ') || 'Yok'}
-Projeler: ${(summary?.projects || []).join(', ') || 'Yok'}
-Birikim: ${(summary?.goals || []).join(', ') || 'Yok'}
+      const s = body.summary && typeof body.summary === 'object' ? body.summary : {};
+      const hasSharedData = Boolean(s.date);
+
+      const dataBlock = hasSharedData
+        ? `Kullanıcının paylaştığı seçili gün verileri (${s.date}):
+- Su: ${s.water ?? 0}/${s.waterGoal ?? 10} bardak
+- Kalori: ${s.calories ?? 0}/${s.calGoal ?? 2200} kcal
+- Protein: ${s.protein ?? 0}/${s.protGoal ?? 130} g
+- Tamamlanan görev/rutin: ${s.completed ?? 0}/${s.totalTasks ?? '?'}`
+        : 'Kullanıcı bugün kişisel verilerini paylaşmadı; sadece sorusuna doğrudan, samimi ve kısa cevap ver.';
+
+      const prompt = `Sen KFlow uygulamasındaki samimi, net kişisel koçsun. Türkçe ve en fazla 3-4 kısa cümleyle doğrudan cevap ver.
+${dataBlock}
 Soru: ${question}`;
 
       const reply = await askGemini({
