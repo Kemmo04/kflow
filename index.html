@@ -1,572 +1,17 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>KFlow</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="icon.png" />
-  <link rel="apple-touch-icon" href="icon.png" />
-  <meta name="theme-color" content="#090e1a" id="metaThemeColor" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <style>
-    :root {
-      --bg: #090e1a;
-      --bg-outer: #04070f;
-      --card: #121a2c;
-      --card-2: #172238;
-      --border: #22304d;
-      --input-bg: #0c1322;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --primary: #0ea5e9;
-      --cyan: #06b6d4;
-      --green: #10b981;
-      --coral: #f97316;
-      --amber: #f59e0b;
-      --ai: #6366f1;
-      --red: #ef4444;
-      --nav-bg: rgba(18, 26, 44, 0.94);
-      --header-bg: rgba(9, 14, 26, 0.9);
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-    }
-
-    [data-theme="light"] {
-      --bg: #f4f7fb;
-      --bg-outer: #e2e8f0;
-      --card: #ffffff;
-      --card-2: #f1f5f9;
-      --border: #e2e8f0;
-      --input-bg: #f8fafc;
-      --text: #0f172a;
-      --muted: #64748b;
-      --primary: #0284c7;
-      --cyan: #0891b2;
-      --green: #059669;
-      --coral: #ea580c;
-      --amber: #d97706;
-      --ai: #4f46e5;
-      --red: #dc2626;
-      --nav-bg: rgba(255, 255, 255, 0.95);
-      --header-bg: rgba(244, 247, 251, 0.92);
-      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-
-    body {
-      background: var(--bg-outer);
-      color: var(--text);
-      display: flex;
-      justify-content: center;
-      min-height: 100vh;
-      transition: background 0.2s, color 0.2s;
-    }
-
-    .app {
-      width: 100%;
-      max-width: 440px;
-      min-height: 100vh;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      padding-bottom: 92px;
-    }
-
-    /* Üst Başlık */
-    header {
-      padding: 16px 18px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      background: var(--header-bg);
-      backdrop-filter: blur(12px);
-      z-index: 20;
-    }
-
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .logo {
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: -0.6px;
-      background: linear-gradient(90deg, var(--primary), var(--green));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .streak-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--coral);
-      background: rgba(249, 115, 22, 0.14);
-      border: 1px solid rgba(249, 115, 22, 0.3);
-      padding: 4px 9px;
-      border-radius: 99px;
-    }
-
-    .header-actions { display: flex; align-items: center; gap: 8px; }
-
-    .icon-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      width: 36px;
-      height: 36px;
-      border-radius: 11px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .icon-btn:active { transform: scale(0.93); }
-    .icon-btn:hover { color: var(--primary); border-color: var(--primary); }
-
-    /* Tarih Gezinti Çubuğu */
-    .date-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 18px;
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      gap: 8px;
-    }
-
-    .date-center {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 12px;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .date-center.not-today {
-      border-color: var(--coral);
-      color: var(--coral);
-    }
-
-    .date-nav-btn {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .date-nav-btn:active { transform: scale(0.92); }
-
-    main { padding: 16px 18px; flex: 1; }
-    .screen { display: none; animation: fadeIn 0.18s ease; }
-    .screen.active { display: block; }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(5px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .section-title {
-      font-size: 18px;
-      font-weight: 800;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .section-title-left { display: flex; align-items: center; gap: 9px; }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: var(--shadow);
-    }
-
-    .card-accent-blue { border-top: 3px solid var(--primary); }
-    .card-accent-green { border-top: 3px solid var(--green); }
-    .card-accent-coral { border-top: 3px solid var(--coral); }
-    .card-accent-amber { border-top: 3px solid var(--amber); }
-    .card-accent-ai { border-top: 3px solid var(--ai); }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      gap: 8px;
-    }
-
-    .card-title {
-      font-size: 13px;
-      color: var(--muted);
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-
-    /* İlerleme Çubukları */
-    .progress-wrap {
-      width: 100%;
-      height: 9px;
-      background: var(--card-2);
-      border-radius: 99px;
-      overflow: hidden;
-      margin-top: 8px;
-    }
-    .progress-fill {
-      height: 100%;
-      border-radius: 99px;
-      transition: width 0.35s ease;
-    }
-
-    /* Formlar & Butonlar */
-    .input-row { display: flex; gap: 8px; margin-top: 10px; }
-    .input-col { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-
-    input[type="text"], input[type="number"], input[type="time"], select {
-      width: 100%;
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 10px 12px;
-      border-radius: 11px;
-      font-size: 14px;
-      outline: none;
-    }
-    input:focus, select:focus { border-color: var(--primary); }
-
-    .btn {
-      border: none;
-      padding: 10px 14px;
-      border-radius: 11px;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-      color: #fff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      white-space: nowrap;
-      transition: transform 0.1s, opacity 0.15s;
-    }
-    .btn:active { transform: scale(0.95); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--cyan)); }
-    .btn-green { background: var(--green); }
-    .btn-coral { background: var(--coral); }
-    .btn-amber { background: var(--amber); color: #090e1a; }
-    .btn-ai { background: linear-gradient(135deg, var(--primary), var(--ai)); }
-    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
-
-    .toggle-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      padding: 7px 11px;
-      border-radius: 10px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .toggle-pill.active {
-      color: var(--primary);
-      border-color: var(--primary);
-      background: rgba(14, 165, 233, 0.12);
-    }
-
-    /* Liste Elemanları */
-    .list-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .list-item:last-child { border-bottom: none; }
-
-    .task-main { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; min-width: 0; }
-    .task-main input { width: 19px; height: 19px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
-    .task-text-wrap { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-    .task-text { font-size: 14px; font-weight: 500; word-break: break-word; }
-    .task-main.done .task-text { text-decoration: line-through; color: var(--muted); }
-
-    .task-badges { display: flex; gap: 5px; flex-wrap: wrap; }
-    .badge {
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 6px;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-    }
-    .badge-routine { background: rgba(14, 165, 233, 0.14); color: var(--primary); }
-    .badge-time { background: rgba(249, 115, 22, 0.14); color: var(--coral); }
-
-    .row-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-    .mini-icon-btn {
-      background: none;
-      border: none;
-      color: var(--muted);
-      cursor: pointer;
-      padding: 6px;
-      border-radius: 8px;
-      display: flex;
-    }
-    .mini-icon-btn:hover { background: var(--card-2); color: var(--primary); }
-    .mini-icon-btn.danger:hover { color: var(--red); }
-
-    /* Haftalık Mini Grafik */
-    .week-bars {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-      align-items: end;
-      height: 74px;
-      margin-top: 8px;
-    }
-    .week-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 5px;
-      height: 100%;
-      justify-content: flex-end;
-      cursor: pointer;
-    }
-    .week-track {
-      width: 100%;
-      max-width: 24px;
-      height: 50px;
-      background: var(--card-2);
-      border-radius: 7px;
-      display: flex;
-      align-items: flex-end;
-      overflow: hidden;
-    }
-    .week-fill {
-      width: 100%;
-      border-radius: 7px;
-      transition: height 0.3s ease;
-    }
-    .week-label { font-size: 10.5px; color: var(--muted); font-weight: 600; }
-    .week-col.selected .week-label { color: var(--primary); font-weight: 800; }
-
-    /* İstatistik Kutuları */
-    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .stat-box {
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-    }
-    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-    .stat-val { font-size: 20px; font-weight: 800; }
-
-    /* Su */
-    .water-row { display: flex; justify-content: space-between; align-items: center; }
-    .water-count { font-size: 28px; font-weight: 800; color: var(--green); }
-    .water-btns { display: flex; gap: 8px; }
-
-    /* Yemek Fotoğraf Önizleme */
-    .meal-preview {
-      width: 100%;
-      max-height: 170px;
-      object-fit: cover;
-      border-radius: 12px;
-      margin-top: 10px;
-      border: 1px solid var(--border);
-      display: none;
-    }
-    .ai-meal-result {
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      border-radius: 12px;
-      padding: 12px;
-      margin-top: 10px;
-      display: none;
-    }
-
-    /* AI Sohbet */
-    .chat-box {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 360px;
-      overflow-y: auto;
-      padding: 4px 2px;
-      margin-bottom: 12px;
-    }
-    .msg {
-      padding: 11px 14px;
-      border-radius: 15px;
-      font-size: 13.5px;
-      line-height: 1.5;
-      max-width: 88%;
-      white-space: pre-wrap;
-    }
-    .msg.user { background: var(--primary); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
-    .msg.bot { background: var(--input-bg); border: 1px solid var(--border); color: var(--text); align-self: flex-start; border-bottom-left-radius: 4px; }
-
-    .quick-prompts { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-    .chip {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 6px 11px;
-      border-radius: 99px;
-      cursor: pointer;
-    }
-    .chip:hover { color: var(--primary); border-color: var(--primary); }
-
-    /* Modal (Takvim & Ayarlar) */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      z-index: 50;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      width: 100%;
-      max-width: 400px;
-      max-height: 86vh;
-      overflow-y: auto;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 18px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
-    }
-
-    /* Aylık Takvim */
-    .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-    .cal-day {
-      aspect-ratio: 1;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--input-bg);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 700;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      position: relative;
-    }
-    .cal-day.empty { background: transparent; border: none; cursor: default; }
-    .cal-day.today { border: 2px solid var(--primary); }
-    .cal-day.selected { outline: 2px solid var(--coral); outline-offset: 1px; }
-    .cal-day.lv-full { background: rgba(16, 185, 129, 0.28); border-color: var(--green); color: var(--green); }
-    .cal-day.lv-mid { background: rgba(14, 165, 233, 0.22); border-color: var(--primary); }
-    .cal-day.lv-low { background: rgba(245, 158, 11, 0.18); border-color: var(--amber); }
-    .cal-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--coral); position: absolute; bottom: 4px; }
-
-    /* Toast Bildirimi */
-    .toast {
-      position: fixed;
-      bottom: 88px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: var(--text);
-      color: var(--bg);
-      padding: 10px 16px;
-      border-radius: 99px;
-      font-size: 13px;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: 0.25s ease;
-      z-index: 60;
-      max-width: 90%;
-      text-align: center;
-      box-shadow: 0 8px 25px rgba(0,0,0,0.35);
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    /* Alt Menü */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      width: 100%;
-      max-width: 440px;
-      background: var(--nav-bg);
-      backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 10px 6px 14px;
-      z-index: 30;
-    }
-
-    .nav-btn {
-      background: none;
-      border: none;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 4px 10px;
-      border-radius: 10px;
-      transition: color 0.15s;
-    }
-    .nav-btn svg { width: 22px; height: 22px; stroke-width: 2.1; }
-    .nav-btn.active[data-color="blue"] { color: var(--primary); }
-    .nav-btn.active[data-color="green"] { color: var(--green); }
-    .nav-btn.active[data-color="coral"] { color: var(--coral); }
-    .nav-btn.active[data-color="amber"] { color: var(--amber); }
-    .nav-btn.active[data-color="ai"] { color: var(--ai); }
-
-    .empty-msg { font-size: 13px; color: var(--muted); text-align: center; padding: 10px 0; }
-    .field-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; display: block; }
-  </style>
+  <meta name="theme-color" content="#090e1a" id="metaThemeColor">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="style.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
 </head>
 <body>
   <div class="app">
@@ -574,40 +19,45 @@
       <div class="brand">
         <div class="logo">KFlow</div>
         <div class="streak-pill" title="Aktif Gün Serisi">
-          <i data-lucide="flame" style="width:14px; height:14px;"></i>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px; height:14px;"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"></path></svg>
           <span id="streakCount">0</span> gün
         </div>
       </div>
       <div class="header-actions">
-        <button class="icon-btn" onclick="toggleTheme()" title="Açık / Koyu Tema">
-          <i data-lucide="sun" id="themeIcon" style="width:17px;"></i>
+        <button class="icon-btn" title="Açık / Koyu Tema" data-click="toggleTheme">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="themeIcon" style="width:17px;"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
         </button>
-        <button class="icon-btn" onclick="openSettings()" title="Ayarlar & Hedefler">
-          <i data-lucide="settings" style="width:17px;"></i>
+        <button class="icon-btn" title="Ayarlar &amp; Hedefler" data-click="openSettings">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:17px;"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>
         </button>
       </div>
     </header>
 
-    <!-- Tarih Çubuğu (Tüm Geçmiş & Gelecek) -->
+    <!-- Tarih Çubuğu -->
     <div class="date-bar">
-      <button class="date-nav-btn" onclick="shiftDate(-1)" title="Önceki Gün"><i data-lucide="chevron-left" style="width:18px;"></i></button>
-      <button class="date-center" id="dateCenterBtn" onclick="openCalendar()">
-        <i data-lucide="calendar" style="width:15px;"></i>
+      <button class="date-nav-btn" title="Önceki Gün" data-click="previousDay">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;"><path d="m15 18-6-6 6-6"></path></svg>
+      </button>
+      <button class="date-center" id="dateCenterBtn" data-click="openCalendar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path></svg>
         <span id="selectedDateLabel">Bugün</span>
       </button>
-      <button class="date-nav-btn" onclick="shiftDate(1)" title="Sonraki Gün"><i data-lucide="chevron-right" style="width:18px;"></i></button>
-      <button class="date-nav-btn" id="jumpTodayBtn" onclick="goToday()" title="Bugüne Dön" style="display:none; color:var(--primary); border-color:var(--primary);">
-        <i data-lucide="rotate-ccw" style="width:15px;"></i>
+      <button class="date-nav-btn" title="Sonraki Gün" data-click="nextDay">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;"><path d="m9 18 6-6-6-6"></path></svg>
+      </button>
+      <button class="date-nav-btn" id="jumpTodayBtn" title="Bugüne Dön" style="display:none; color:var(--primary); border-color:var(--primary);" data-click="goToday">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
       </button>
     </div>
 
     <main>
       <!-- 1. BUGÜN -->
       <section id="today" class="screen active">
-        <!-- Günlük Skor + 7 Günlük Mini Grafik -->
         <div class="card card-accent-blue">
           <div class="card-header" style="margin-bottom:4px;">
-            <div class="card-title"><i data-lucide="gauge" style="width:15px; color:var(--primary);"></i> Günlük Skor</div>
+            <div class="card-title">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--primary);"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg> Günlük Skor
+            </div>
             <strong id="dailyPercent" style="color:var(--primary); font-size:18px;">0%</strong>
           </div>
           <div class="progress-wrap">
@@ -616,14 +66,19 @@
           <div class="week-bars" id="weekBars"></div>
         </div>
 
-        <!-- Su Takibi -->
         <div class="card card-accent-green">
-          <div class="card-title" style="margin-bottom:10px;"><i data-lucide="droplets" style="width:15px; color:var(--green);"></i> Su Takibi (Hedef: <span id="waterGoalLabel">10</span> Bardak)</div>
+          <div class="card-title" style="margin-bottom:10px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--green);"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05"></path><path d="M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"></path></svg> Su Takibi (Hedef: <span id="waterGoalLabel">10</span> Bardak)
+          </div>
           <div class="water-row">
             <div class="water-count"><span id="waterVal">0</span> <span style="font-size:15px; color:var(--muted);">/ <span id="waterGoalVal">10</span></span></div>
             <div class="water-btns">
-              <button class="btn btn-ghost" onclick="changeWater(-1)"><i data-lucide="minus" style="width:16px;"></i></button>
-              <button class="btn btn-green" onclick="changeWater(1)"><i data-lucide="plus" style="width:16px;"></i> 1 Bardak</button>
+              <button class="btn btn-ghost" aria-label="Bir bardak azalt" data-click="removeWater">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;"><path d="M5 12h14"></path></svg>
+              </button>
+              <button class="btn btn-green" data-click="addWater">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg> 1 Bardak
+              </button>
             </div>
           </div>
           <div class="progress-wrap">
@@ -631,23 +86,23 @@
           </div>
         </div>
 
-        <!-- Görevler & Sabit Rutinler -->
         <div class="card card-accent-coral">
           <div class="card-header">
-            <div class="card-title"><i data-lucide="check-circle-2" style="width:15px; color:var(--coral);"></i> Görevler & Rutinler</div>
-            <span style="font-size:11px; color:var(--muted);">Zil = iPhone Alarmı</span>
+            <div class="card-title">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--coral);"><circle cx="12" cy="12" r="10"></circle><path d="m16 9-5.5 5.5L8 12"></path></svg> Görevler &amp; Rutinler
+            </div>
+            <span style="font-size:11px; color:var(--muted);">Zil = Takvim Alarmı</span>
           </div>
           <div id="taskList"></div>
-
           <div class="input-col" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
-            <input type="text" id="newTaskInput" placeholder="Bu güne görev veya rutin ekle..." onkeypress="if(event.key==='Enter') addTask()" />
+            <input type="text" id="newTaskInput" placeholder="Bu güne görev veya rutin ekle..." data-keydown="addTask">
             <div style="display:flex; gap:8px; align-items:center;">
-              <input type="time" id="newTaskTime" style="max-width:118px;" title="Saat (isteğe bağlı)" />
-              <div class="toggle-pill" id="routineToggle" onclick="toggleRoutineMode()">
-                <i data-lucide="repeat" style="width:14px;"></i> Her gün
+              <input type="time" id="newTaskTime" style="max-width:118px;" title="Saat (isteğe bağlı)">
+              <div class="toggle-pill" id="routineToggle" data-click="toggleRoutineMode">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg> Her gün
               </div>
-              <button class="btn btn-primary" style="margin-left:auto;" onclick="addTask()">
-                <i data-lucide="plus" style="width:16px;"></i> Ekle
+              <button class="btn btn-primary" style="margin-left:auto;" data-click="addTask">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg> Ekle
               </button>
             </div>
           </div>
@@ -657,31 +112,36 @@
       <!-- 2. SPOR & BESLENME -->
       <section id="fitness" class="screen">
         <div class="section-title">
-          <div class="section-title-left" style="color:var(--green);"><i data-lucide="dumbbell"></i> Spor & Beslenme</div>
+          <div class="section-title-left" style="color:var(--green);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"></path><path d="m2.5 21.5 1.4-1.4"></path><path d="m20.1 3.9 1.4-1.4"></path><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"></path><path d="m9.6 14.4 4.8-4.8"></path></svg> Spor &amp; Beslenme
+          </div>
         </div>
 
-        <!-- AI Yemek Hesaplayıcı -->
         <div class="card card-accent-ai">
-          <div class="card-title" style="margin-bottom:8px;"><i data-lucide="camera" style="width:15px; color:var(--ai);"></i> AI ile Yemek Hesapla (Fotoğraf veya Yazı)</div>
+          <div class="card-title" style="margin-bottom:8px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--ai);"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg> AI ile Yemek Hesapla (Fotoğraf veya Yazı)
+          </div>
           <p style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">Tabağının fotoğrafını çek ya da ne yediğini yaz; tahmini kalori ve proteini otomatik hesaplasın.</p>
           <div style="display:flex; gap:8px; margin-bottom:8px;">
             <label class="btn btn-ai" style="flex:1; cursor:pointer;">
-              <i data-lucide="camera" style="width:15px;"></i> Fotoğraf Çek / Seç
-              <input type="file" id="mealPhotoInput" accept="image/*" style="display:none;" onchange="handleMealPhoto(event)" />
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg> Fotoğraf Çek / Seç
+              <input type="file" id="mealPhotoInput" accept="image/jpeg,image/png,image/webp" style="display:none;" data-change="handleMealPhoto">
             </label>
-            <button class="btn btn-ghost" id="clearPhotoBtn" style="display:none;" onclick="clearMealPhoto()">Kaldır</button>
+            <button class="btn btn-ghost" id="clearPhotoBtn" style="display:none;" data-click="clearMealPhoto">Kaldır</button>
           </div>
-          <img id="mealPreview" class="meal-preview" alt="Yemek önizleme" />
+          <img id="mealPreview" class="meal-preview" alt="Yemek önizleme">
           <div class="input-row">
-            <input type="text" id="mealTextInput" placeholder="Örn: 3 yumurta, 1 dilim ekmek, 1 kase yoğurt" onkeypress="if(event.key==='Enter') analyzeMeal()" />
-            <button class="btn btn-primary" id="analyzeMealBtn" onclick="analyzeMeal()">Hesapla</button>
+            <input type="text" id="mealTextInput" placeholder="Örn: 3 yumurta, 1 dilim ekmek, 1 kase yoğurt" data-keydown="analyzeMeal">
+            <button class="btn btn-primary" id="analyzeMealBtn" data-click="analyzeMeal">Hesapla</button>
           </div>
+          <small class="helper-note">Hesapla düğmesi seçtiğin fotoğrafı veya öğün açıklamasını AI hizmetine gönderir.</small>
           <div id="aiMealResult" class="ai-meal-result"></div>
         </div>
 
-        <!-- Makrolar -->
         <div class="card card-accent-green">
-          <div class="card-title" style="margin-bottom:10px;"><i data-lucide="flame" style="width:15px; color:var(--green);"></i> Günlük Makro (<span id="macroGoalLabel">2200 kcal / 130g</span>)</div>
+          <div class="card-title" style="margin-bottom:10px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--green);"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"></path></svg> Günlük Makro (<span id="macroGoalLabel">2200 kcal / 130g</span>)
+          </div>
           <div class="stat-grid">
             <div class="stat-box">
               <div class="stat-label">Kalori</div>
@@ -694,36 +154,38 @@
               <div class="progress-wrap"><div id="protBar" class="progress-fill" style="width:0%; background:var(--green);"></div></div>
             </div>
           </div>
-
           <div id="mealList" style="margin-bottom:10px;"></div>
-
           <div class="input-row">
-            <input type="text" id="manualMealName" placeholder="Öğün (isteğe bağlı)" />
-            <input type="number" id="calInput" placeholder="kcal" style="max-width:78px;" />
-            <input type="number" id="protInput" placeholder="prot" style="max-width:72px;" />
-            <button class="btn btn-green" onclick="addMacro()">Ekle</button>
+            <input type="text" id="manualMealName" placeholder="Öğün (isteğe bağlı)">
+            <input type="number" id="calInput" placeholder="kcal" style="max-width:78px;">
+            <input type="number" id="protInput" placeholder="prot" style="max-width:72px;">
+            <button class="btn btn-green" data-click="addMacro">Ekle</button>
           </div>
         </div>
 
-        <!-- Kilo -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title"><i data-lucide="scale" style="width:15px; color:var(--primary);"></i> Güncel Kilo</div>
+            <div class="card-title">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--primary);"><path d="M12 3v18"></path><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"></path><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"></path><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"></path><path d="M7 21h10"></path></svg> Güncel Kilo
+            </div>
             <strong id="weightDisplay" style="font-size:18px;">-- kg</strong>
           </div>
           <div class="input-row">
-            <input type="number" step="0.1" id="weightInput" placeholder="Örn: 73.5" />
-            <button class="btn btn-primary" onclick="saveWeight()">Kaydet</button>
+            <input type="number" step="0.1" id="weightInput" placeholder="Örn: 73.5">
+            <button class="btn btn-primary" data-click="saveWeight">Kaydet</button>
           </div>
         </div>
 
-        <!-- Antrenmanlar -->
         <div class="card">
-          <div class="card-title" style="margin-bottom:8px;"><i data-lucide="activity" style="width:15px; color:var(--green);"></i> Antrenman Kaydı</div>
+          <div class="card-title" style="margin-bottom:8px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--green);"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg> Antrenman Kaydı
+          </div>
           <div id="workoutList"></div>
           <div class="input-row">
-            <input type="text" id="workoutInput" placeholder="Örn: Üst vücut + 20dk yürüyüş" onkeypress="if(event.key==='Enter') addWorkout()" />
-            <button class="btn btn-green" onclick="addWorkout()"><i data-lucide="plus" style="width:16px;"></i></button>
+            <input type="text" id="workoutInput" placeholder="Örn: Üst vücut + 20dk yürüyüş" data-keydown="addWorkout">
+            <button class="btn btn-green" data-click="addWorkout">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+            </button>
           </div>
         </div>
       </section>
@@ -731,14 +193,20 @@
       <!-- 3. GELİŞİM & PROJELER -->
       <section id="growth" class="screen">
         <div class="section-title">
-          <div class="section-title-left" style="color:var(--coral);"><i data-lucide="rocket"></i> Gelişim & Projeler</div>
+          <div class="section-title-left" style="color:var(--coral);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"></path><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"></path></svg> Gelişim &amp; Projeler
+          </div>
         </div>
         <div class="card card-accent-coral">
-          <div class="card-title" style="margin-bottom:8px;"><i data-lucide="target" style="width:15px; color:var(--coral);"></i> Aktif Projeler & Hedefler</div>
+          <div class="card-title" style="margin-bottom:8px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--coral);"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg> Aktif Projeler &amp; Hedefler
+          </div>
           <div id="projectList"></div>
           <div class="input-row">
-            <input type="text" id="projectInput" placeholder="Yeni hedef/proje (Örn: İngilizce C1)" onkeypress="if(event.key==='Enter') addProject()" />
-            <button class="btn btn-coral" onclick="addProject()"><i data-lucide="plus" style="width:16px;"></i></button>
+            <input type="text" id="projectInput" placeholder="Yeni hedef/proje (Örn: İngilizce C1)" data-keydown="addProject">
+            <button class="btn btn-coral" data-click="addProject">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+            </button>
           </div>
         </div>
       </section>
@@ -746,36 +214,46 @@
       <!-- 4. BÜTÇE & HEDEFLER -->
       <section id="budget" class="screen">
         <div class="section-title">
-          <div class="section-title-left" style="color:var(--amber);"><i data-lucide="wallet"></i> Bütçe & Hedefler</div>
+          <div class="section-title-left" style="color:var(--amber);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg> Bütçe &amp; Hedefler
+          </div>
         </div>
 
         <div class="card card-accent-amber">
-          <div class="card-title" style="margin-bottom:6px;"><i data-lucide="piggy-bank" style="width:15px; color:var(--amber);"></i> Toplam Birikim</div>
+          <div class="card-title" style="margin-bottom:6px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--amber);"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"></path><path d="M16 10h.01"></path><path d="M2 8v1a2 2 0 0 0 2 2h1"></path></svg> Toplam Birikim
+          </div>
           <div style="font-size:32px; font-weight:800; color:var(--amber);" id="totalSaved">0 €</div>
         </div>
 
         <div class="card">
-          <div class="card-title" style="margin-bottom:8px;"><i data-lucide="shopping-bag" style="width:15px; color:var(--amber);"></i> Birikim Hedeflerin</div>
+          <div class="card-title" style="margin-bottom:8px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--amber);"><path d="M16 10a4 4 0 0 1-8 0"></path><path d="M3.103 6.034h17.794"></path><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"></path></svg> Birikim Hedeflerin
+          </div>
           <div id="goalList"></div>
           <div class="input-row">
-            <input type="text" id="goalName" placeholder="Hedef adı (Örn: Yeni PC)" />
-            <input type="number" id="goalTarget" placeholder="Hedef" style="max-width:105px;" />
-            <button class="btn btn-amber" onclick="addGoal()"><i data-lucide="plus" style="width:16px;"></i></button>
+            <input type="text" id="goalName" placeholder="Hedef adı (Örn: Yeni PC)">
+            <input type="number" id="goalTarget" placeholder="Hedef" style="max-width:105px;">
+            <button class="btn btn-amber" data-click="addGoal">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+            </button>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-title" style="margin-bottom:8px;"><i data-lucide="arrow-left-right" style="width:15px; color:var(--primary);"></i> Son Gelir & Harcamalar</div>
+          <div class="card-title" style="margin-bottom:8px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--primary);"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg> Son Gelir &amp; Harcamalar
+          </div>
           <div id="txList"></div>
           <div class="input-col">
-            <input type="text" id="txTitle" placeholder="Açıklama (Örn: Harçlık, Kahve)" />
+            <input type="text" id="txTitle" placeholder="Açıklama (Örn: Harçlık, Kahve)">
             <div style="display:flex; gap:8px;">
-              <input type="number" id="txAmount" placeholder="Tutar" />
+              <input type="number" id="txAmount" placeholder="Tutar">
               <select id="txType" style="max-width:110px;">
                 <option value="in">+ Gelir</option>
                 <option value="out">- Gider</option>
               </select>
-              <button class="btn btn-primary" onclick="addTx()">Ekle</button>
+              <button class="btn btn-primary" data-click="addTx">Ekle</button>
             </div>
           </div>
         </div>
@@ -784,23 +262,27 @@
       <!-- 5. AI ASİSTAN -->
       <section id="ai" class="screen">
         <div class="section-title">
-          <div class="section-title-left" style="color:var(--ai);"><i data-lucide="sparkles"></i> KFlow AI</div>
+          <div class="section-title-left" style="color:var(--ai);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg> KFlow AI
+          </div>
         </div>
-
         <div class="card card-accent-ai">
           <div class="quick-prompts">
-            <button class="chip" onclick="quickAsk('Seçili günün verilerine bakıp kısa bir analiz ve tavsiye ver.')">Bugün nasılım?</button>
-            <button class="chip" onclick="quickAsk('Eksik kalan protein ve kalorim için pratik, sağlıklı yemek öner.')">Ne yiyeyim?</button>
-            <button class="chip" onclick="quickAsk('Bütçe hedeflerime ve projelerime göre bu hafta neye odaklanayım?')">Haftalık odak</button>
+            <button class="chip" data-click="askDay">Bugün nasılım?</button>
+            <button class="chip" data-click="askMeal">Ne yiyeyim?</button>
+            <button class="chip" data-click="askFocus">Haftalık odak</button>
           </div>
-
+          <label class="privacy-toggle">
+            <input type="checkbox" id="shareDay"> Su, öğün toplamları ve tamamlanan görev sayısını AI ile paylaş
+          </label>
           <div class="chat-box" id="chatBox">
-            <div class="msg bot">Selam! Ben KFlow AI. Seçtiğin günün suyunu, görevlerini, öğünlerini, sporunu ve bütçeni okuyabiliyorum. Ne sormak istersin?</div>
+            <div class="msg bot">Sorunu yazabilirsin. Günlük sayıları paylaşmak istersen yukarıdaki kutuyu işaretle.</div>
           </div>
-
           <div class="input-row">
-            <input type="text" id="aiInput" placeholder="KFlow AI'ye bir şey sor..." onkeypress="if(event.key==='Enter') sendToAI()" />
-            <button class="btn btn-ai" id="aiSendBtn" onclick="sendToAI()"><i data-lucide="send" style="width:15px;"></i></button>
+            <input type="text" id="aiInput" placeholder="KFlow AI'ye bir şey sor..." maxlength="2000" data-keydown="sendToAI">
+            <button class="btn btn-ai" id="aiSendBtn" data-click="sendToAI">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"></path><path d="M20.7 3.3 9.34 14.66"></path></svg>
+            </button>
           </div>
         </div>
       </section>
@@ -808,31 +290,35 @@
 
     <!-- ALT MENÜ -->
     <nav class="bottom-nav">
-      <button class="nav-btn active" data-color="blue" onclick="openTab('today', this)">
-        <i data-lucide="zap"></i><span>Bugün</span>
+      <button class="nav-btn active" data-color="blue" data-click="showToday">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"></path></svg><span>Bugün</span>
       </button>
-      <button class="nav-btn" data-color="green" onclick="openTab('fitness', this)">
-        <i data-lucide="dumbbell"></i><span>Spor</span>
+      <button class="nav-btn" data-color="green" data-click="showFitness">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"></path><path d="m2.5 21.5 1.4-1.4"></path><path d="m20.1 3.9 1.4-1.4"></path><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"></path><path d="m9.6 14.4 4.8-4.8"></path></svg><span>Spor</span>
       </button>
-      <button class="nav-btn" data-color="coral" onclick="openTab('growth', this)">
-        <i data-lucide="rocket"></i><span>Gelişim</span>
+      <button class="nav-btn" data-color="coral" data-click="showGrowth">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"></path><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"></path></svg><span>Gelişim</span>
       </button>
-      <button class="nav-btn" data-color="amber" onclick="openTab('budget', this)">
-        <i data-lucide="wallet"></i><span>Bütçe</span>
+      <button class="nav-btn" data-color="amber" data-click="showBudget">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg><span>Bütçe</span>
       </button>
-      <button class="nav-btn" data-color="ai" onclick="openTab('ai', this)">
-        <i data-lucide="sparkles"></i><span>AI</span>
+      <button class="nav-btn" data-color="ai" data-click="showAI">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg><span>AI</span>
       </button>
     </nav>
   </div>
 
   <!-- AYLIK TAKVİM MODALI -->
-  <div class="modal-backdrop" id="calendarModal" onclick="if(event.target===this) closeModal('calendarModal')">
+  <div class="modal-backdrop" id="calendarModal" data-click="calendarBackdrop">
     <div class="modal">
       <div class="cal-head">
-        <button class="date-nav-btn" onclick="shiftCalMonth(-1)"><i data-lucide="chevron-left" style="width:18px;"></i></button>
+        <button class="date-nav-btn" data-click="previousMonth">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;"><path d="m15 18-6-6 6-6"></path></svg>
+        </button>
         <strong id="calMonthLabel" style="font-size:15px;">Aralık 2026</strong>
-        <button class="date-nav-btn" onclick="shiftCalMonth(1)"><i data-lucide="chevron-right" style="width:18px;"></i></button>
+        <button class="date-nav-btn" data-click="nextMonth">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;"><path d="m9 18 6-6-6-6"></path></svg>
+        </button>
       </div>
       <div class="cal-weekdays">
         <span>Pt</span><span>Sa</span><span>Ça</span><span>Pe</span><span>Cu</span><span>Ct</span><span>Pz</span>
@@ -840,31 +326,33 @@
       <div class="cal-grid" id="calGrid"></div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:11px; color:var(--muted);">
         <span>🟢 %100 &nbsp; 🔵 %50+ &nbsp; 🟠 Planlı</span>
-        <button class="btn btn-ghost btn-sm" onclick="goToday(); closeModal('calendarModal')">Bugüne Git</button>
+        <button class="btn btn-ghost btn-sm" data-click="calendarToday">Bugüne Git</button>
       </div>
     </div>
   </div>
 
   <!-- AYARLAR MODALI -->
-  <div class="modal-backdrop" id="settingsModal" onclick="if(event.target===this) closeModal('settingsModal')">
+  <div class="modal-backdrop" id="settingsModal" data-click="settingsBackdrop">
     <div class="modal">
       <div class="card-header">
-        <strong style="font-size:16px;">Ayarlar & Hedefler</strong>
-        <button class="mini-icon-btn" onclick="closeModal('settingsModal')"><i data-lucide="x" style="width:18px;"></i></button>
+        <strong style="font-size:16px;">Ayarlar &amp; Hedefler</strong>
+        <button class="mini-icon-btn" data-click="closeSettings">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
       </div>
       <div class="input-col">
         <div>
           <label class="field-label">Günlük Su Hedefi (Bardak)</label>
-          <input type="number" id="setWaterGoal" min="1" max="30" />
+          <input type="number" id="setWaterGoal" min="1" max="30">
         </div>
         <div style="display:flex; gap:8px;">
           <div style="flex:1;">
             <label class="field-label">Kalori Hedefi (kcal)</label>
-            <input type="number" id="setCalGoal" />
+            <input type="number" id="setCalGoal">
           </div>
           <div style="flex:1;">
             <label class="field-label">Protein Hedefi (g)</label>
-            <input type="number" id="setProtGoal" />
+            <input type="number" id="setProtGoal">
           </div>
         </div>
         <div>
@@ -876,15 +364,14 @@
             <option value="$">Dolar ($)</option>
           </select>
         </div>
-        <button class="btn btn-primary" onclick="saveSettings()">Ayarları Kaydet</button>
-
+        <button class="btn btn-primary" data-click="saveSettings">Ayarları Kaydet</button>
         <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:6px;">
           <label class="field-label">Veri Yedekleme</label>
           <div style="display:flex; gap:8px;">
-            <button class="btn btn-ghost" style="flex:1;" onclick="exportBackup()">Yedek İndir</button>
+            <button class="btn btn-ghost" style="flex:1;" data-click="exportBackup">Yedek İndir</button>
             <label class="btn btn-ghost" style="flex:1; cursor:pointer;">
               Yedek Yükle
-              <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
+              <input type="file" accept=".json" style="display:none;" data-change="importBackup">
             </label>
           </div>
         </div>
@@ -892,844 +379,25 @@
     </div>
   </div>
 
-  <!-- PARA EKLEME MODALI (iPhone uyumlu) -->
-  <div class="modal-backdrop" id="moneyModal" onclick="if(event.target===this) closeModal('moneyModal')">
+  <!-- PARA EKLEME MODALI -->
+  <div class="modal-backdrop" id="moneyModal" data-click="moneyBackdrop">
     <div class="modal">
       <div class="card-header">
         <strong id="moneyModalTitle" style="font-size:15px;">Para Ekle</strong>
-        <button class="mini-icon-btn" onclick="closeModal('moneyModal')"><i data-lucide="x" style="width:18px;"></i></button>
+        <button class="mini-icon-btn" data-click="closeMoney">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
       </div>
       <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Çıkarmak için başına eksi (-) koyabilirsin.</p>
       <div class="input-row">
-        <input type="number" id="moneyDeltaInput" placeholder="Örn: 20" />
-        <button class="btn btn-amber" onclick="confirmAddMoney()">Kaydet</button>
+        <input type="number" id="moneyDeltaInput" placeholder="Örn: 20">
+        <button class="btn btn-amber" data-click="confirmAddMoney">Kaydet</button>
       </div>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
-
-  <script>
-    const V2_KEY = 'kflow_data_v2';
-    const V1_KEY = 'kflow_data_v1';
-
-    function esc(str) {
-      return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
-    }
-
-    function getDateKey(d = new Date()) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
-    }
-
-    function parseDateKey(key) {
-      const [y, m, d] = key.split('-').map(Number);
-      return new Date(y, m - 1, d);
-    }
-
-    const defaultData = {
-      settings: { theme: 'dark', waterGoal: 10, calGoal: 2200, protGoal: 130, currency: '€' },
-      routines: [
-        { id: 101, text: 'Sabah yüz yıkama & bakım', time: '09:00' },
-        { id: 102, text: 'İngilizce pratiği', time: '' },
-        { id: 103, text: 'Akşam bakım rutini', time: '22:00' }
-      ],
-      days: {},
-      weight: '',
-      workouts: [],
-      projects: [{ id: 1, name: 'İngilizce Gelişim', progress: 30 }],
-      goals: [{ id: 1, name: 'Hedef Birikim', saved: 0, target: 500 }],
-      transactions: []
-    };
-
-    function loadData() {
-      try {
-        const rawV2 = localStorage.getItem(V2_KEY);
-        if (rawV2) {
-          const parsed = JSON.parse(rawV2);
-          return {
-            ...defaultData,
-            ...parsed,
-            settings: { ...defaultData.settings, ...(parsed.settings || {}) },
-            days: parsed.days || {},
-            transactions: parsed.transactions || []
-          };
-        }
-        // V1'den otomatik veri aktarımı
-        const rawV1 = localStorage.getItem(V1_KEY);
-        if (rawV1) {
-          const v1 = JSON.parse(rawV1);
-          const migrated = JSON.parse(JSON.stringify(defaultData));
-          if (v1.weight) migrated.weight = v1.weight;
-          if (Array.isArray(v1.workouts)) migrated.workouts = v1.workouts;
-          if (Array.isArray(v1.projects)) migrated.projects = v1.projects;
-          if (Array.isArray(v1.goals)) migrated.goals = v1.goals;
-          const todayKey = getDateKey();
-          migrated.days[todayKey] = {
-            water: v1.water || 0,
-            calories: v1.calories || 0,
-            protein: v1.protein || 0,
-            meals: [],
-            tasks: [],
-            doneRoutines: []
-          };
-          localStorage.setItem(V2_KEY, JSON.stringify(migrated));
-          return migrated;
-        }
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(defaultData));
-    }
-
-    let data = loadData();
-    let selectedDate = getDateKey();
-    let calViewDate = new Date();
-    let isRoutineMode = false;
-    let activeGoalId = null;
-    let currentMealImageBase64 = null;
-    let lastAiMeal = null;
-
-    function getDay(key = selectedDate) {
-      if (!data.days[key]) {
-        data.days[key] = { water: 0, calories: 0, protein: 0, meals: [], tasks: [], doneRoutines: [] };
-      }
-      if (!data.days[key].meals) data.days[key].meals = [];
-      if (!data.days[key].tasks) data.days[key].tasks = [];
-      if (!data.days[key].doneRoutines) data.days[key].doneRoutines = [];
-      return data.days[key];
-    }
-
-    function saveData() {
-      localStorage.setItem(V2_KEY, JSON.stringify(data));
-      renderAll();
-    }
-
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.add('show');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
-    }
-
-    // --- TEMA ---
-    function applyTheme() {
-      const theme = data.settings.theme || 'dark';
-      document.documentElement.setAttribute('data-theme', theme);
-      document.getElementById('metaThemeColor').setAttribute('content', theme === 'dark' ? '#090e1a' : '#f4f7fb');
-      const icon = document.getElementById('themeIcon');
-      icon.setAttribute('data-lucide', theme === 'dark' ? 'sun' : 'moon');
-    }
-
-    function toggleTheme() {
-      data.settings.theme = data.settings.theme === 'dark' ? 'light' : 'dark';
-      saveData();
-    }
-
-    // --- SEKMELER & MODALLAR ---
-    function openTab(tabId, btn) {
-      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById(tabId).classList.add('active');
-      btn.classList.add('active');
-    }
-
-    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-
-    // --- TARİH & TAKVİM ---
-    function shiftDate(delta) {
-      const d = parseDateKey(selectedDate);
-      d.setDate(d.getDate() + delta);
-      selectedDate = getDateKey(d);
-      renderAll();
-    }
-
-    function goToday() {
-      selectedDate = getDateKey();
-      renderAll();
-    }
-
-    function openCalendar() {
-      calViewDate = parseDateKey(selectedDate);
-      renderCalendar();
-      document.getElementById('calendarModal').classList.add('open');
-      lucide.createIcons();
-    }
-
-    function shiftCalMonth(delta) {
-      calViewDate.setMonth(calViewDate.getMonth() + delta);
-      renderCalendar();
-    }
-
-    function calcDayScore(key) {
-      const day = data.days[key];
-      if (!day) return 0;
-      const totalItems = data.routines.length + (day.tasks ? day.tasks.length : 0);
-      const doneItems = (day.doneRoutines ? day.doneRoutines.filter(id => data.routines.some(r => r.id === id)).length : 0)
-        + (day.tasks ? day.tasks.filter(t => t.done).length : 0);
-      const taskRatio = totalItems > 0 ? doneItems / totalItems : 0;
-      const waterGoal = Math.max(1, data.settings.waterGoal || 10);
-      const waterRatio = Math.min(1, (day.water || 0) / waterGoal);
-      if (doneItems === 0 && (day.water || 0) === 0) return 0;
-      return Math.round(((taskRatio * 0.65) + (waterRatio * 0.35)) * 100);
-    }
-
-    function renderCalendar() {
-      const y = calViewDate.getFullYear();
-      const m = calViewDate.getMonth();
-      const monthName = calViewDate.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
-      document.getElementById('calMonthLabel').textContent = monthName.charAt(0).toUpperCase() + monthName.slice(1);
-
-      const firstDay = new Date(y, m, 1);
-      const startOffset = (firstDay.getDay() + 6) % 7; // Pazartesi = 0
-      const daysInMonth = new Date(y, m + 1, 0).getDate();
-      const todayKey = getDateKey();
-
-      let html = '';
-      for (let i = 0; i < startOffset; i++) html += '<div class="cal-day empty"></div>';
-      for (let d = 1; d <= daysInMonth; d++) {
-        const key = getDateKey(new Date(y, m, d));
-        const score = calcDayScore(key);
-        const hasPlanned = data.days[key] && data.days[key].tasks && data.days[key].tasks.length > 0;
-        let lv = '';
-        if (score >= 100) lv = 'lv-full';
-        else if (score >= 50) lv = 'lv-mid';
-        else if (score > 0) lv = 'lv-low';
-        const cls = ['cal-day', lv, key === todayKey ? 'today' : '', key === selectedDate ? 'selected' : ''].join(' ');
-        html += `<div class="${cls}" onclick="selectCalendarDay('${key}')">${d}${hasPlanned ? '<span class="cal-dot"></span>' : ''}</div>`;
-      }
-      document.getElementById('calGrid').innerHTML = html;
-    }
-
-    function selectCalendarDay(key) {
-      selectedDate = key;
-      closeModal('calendarModal');
-      renderAll();
-    }
-
-    function calcStreak() {
-      let streak = 0;
-      const d = new Date();
-      // Bugün henüz aktivite yoksa dünden saymaya başla
-      if (calcDayScore(getDateKey(d)) === 0) d.setDate(d.getDate() - 1);
-      while (calcDayScore(getDateKey(d)) > 0) {
-        streak++;
-        d.setDate(d.getDate() - 1);
-        if (streak > 3650) break;
-      }
-      return streak;
-    }
-
-    // --- SU ---
-    const waterFunFacts = [
-      'Süper gidiyorsun! Beynin yaklaşık %75 sudan oluşur.',
-      'Harika! Bir bardak su odaklanmanı doğrudan artırır.',
-      'Kralll! Hedefe bir adım daha yaklaştın.',
-      'Devam! Kasların toparlanması için su en az protein kadar önemli.'
-    ];
-
-    function changeWater(delta) {
-      const day = getDay();
-      day.water = Math.max(0, Math.min(30, day.water + delta));
-      saveData();
-      if (delta > 0) {
-        if (day.water === data.settings.waterGoal) showToast('Günlük su hedefine ulaştın!');
-        else if (day.water % 3 === 0) showToast(waterFunFacts[Math.floor(Math.random() * waterFunFacts.length)]);
-      }
-    }
-
-    // --- GÖREVLER & RUTİNLER ---
-    function toggleRoutineMode() {
-      isRoutineMode = !isRoutineMode;
-      document.getElementById('routineToggle').classList.toggle('active', isRoutineMode);
-    }
-
-    function addTask() {
-      const inp = document.getElementById('newTaskInput');
-      const timeInp = document.getElementById('newTaskTime');
-      const text = inp.value.trim();
-      if (!text) return;
-
-      if (isRoutineMode) {
-        data.routines.push({ id: Date.now(), text, time: timeInp.value || '' });
-        showToast('Her gün tekrarlanan rutin eklendi.');
-      } else {
-        const day = getDay();
-        day.tasks.push({ id: Date.now(), text, time: timeInp.value || '', done: false });
-      }
-      inp.value = '';
-      timeInp.value = '';
-      saveData();
-    }
-
-    function toggleRoutineDone(id) {
-      const day = getDay();
-      const idx = day.doneRoutines.indexOf(id);
-      if (idx >= 0) day.doneRoutines.splice(idx, 1);
-      else day.doneRoutines.push(id);
-      saveData();
-    }
-
-    function deleteRoutine(id) {
-      if (!confirm('Bu sabit rutin tüm günlerden kaldırılsın mı?')) return;
-      data.routines = data.routines.filter(r => r.id !== id);
-      saveData();
-    }
-
-    function toggleTaskDone(id) {
-      const day = getDay();
-      const t = day.tasks.find(x => x.id === id);
-      if (t) t.done = !t.done;
-      saveData();
-    }
-
-    function deleteTask(id) {
-      const day = getDay();
-      day.tasks = day.tasks.filter(x => x.id !== id);
-      saveData();
-    }
-
-    // iPhone Takvim Alarmı (.ics)
-    function exportAlarmICS(title, timeStr, isRoutine) {
-      const cleanDate = selectedDate.replace(/-/g, '');
-      const t = timeStr && timeStr.includes(':') ? timeStr.replace(':', '') + '00' : '090000';
-      const endHour = String(Math.min(23, parseInt(t.slice(0, 2), 10) + 1)).padStart(2, '0') + t.slice(2);
-      const ics = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//KFlow//TR',
-        'BEGIN:VEVENT',
-        `SUMMARY:KFlow - ${title}`,
-        `DTSTART:${cleanDate}T${t}`,
-        `DTEND:${cleanDate}T${endHour}`,
-        isRoutine ? 'RRULE:FREQ=DAILY' : '',
-        'BEGIN:VALARM',
-        'TRIGGER:-PT0M',
-        'ACTION:DISPLAY',
-        `DESCRIPTION:${title}`,
-        'END:VALARM',
-        'END:VEVENT',
-        'END:VCALENDAR'
-      ].filter(Boolean).join('\r\n');
-
-      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'kflow-hatirlatici.ics';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Takvim alarmı indirildi! Açıp Takvime Ekle de.');
-    }
-
-    // --- SPOR, KİLO & MAKRO ---
-    function addMacro(customName, customCal, customProt) {
-      const name = customName !== undefined ? customName : (document.getElementById('manualMealName').value.trim() || 'Öğün');
-      const cal = customCal !== undefined ? customCal : (parseInt(document.getElementById('calInput').value) || 0);
-      const prot = customProt !== undefined ? customProt : (parseInt(document.getElementById('protInput').value) || 0);
-      if (cal === 0 && prot === 0) return;
-
-      const day = getDay();
-      day.calories += cal;
-      day.protein += prot;
-      day.meals.push({ id: Date.now(), name, cal, prot });
-
-      if (customName === undefined) {
-        document.getElementById('manualMealName').value = '';
-        document.getElementById('calInput').value = '';
-        document.getElementById('protInput').value = '';
-      }
-      saveData();
-      showToast(`${name} eklendi (+${cal} kcal, +${prot}g)`);
-    }
-
-    function deleteMeal(id) {
-      const day = getDay();
-      const idx = day.meals.findIndex(m => m.id === id);
-      if (idx < 0) return;
-      const m = day.meals[idx];
-      day.calories = Math.max(0, day.calories - m.cal);
-      day.protein = Math.max(0, day.protein - m.prot);
-      day.meals.splice(idx, 1);
-      saveData();
-    }
-
-    function saveWeight() {
-      const val = document.getElementById('weightInput').value.trim();
-      if (!val) return;
-      data.weight = val;
-      document.getElementById('weightInput').value = '';
-      saveData();
-      showToast('Kilo güncellendi.');
-    }
-
-    function addWorkout() {
-      const inp = document.getElementById('workoutInput');
-      const text = inp.value.trim();
-      if (!text) return;
-      const dateStr = parseDateKey(selectedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
-      data.workouts.unshift({ id: Date.now(), text, date: dateStr });
-      if (data.workouts.length > 20) data.workouts.pop();
-      inp.value = '';
-      saveData();
-    }
-
-    function deleteWorkout(id) {
-      data.workouts = data.workouts.filter(w => w.id !== id);
-      saveData();
-    }
-
-    // --- FOTOĞRAF & YAZI İLE AI YEMEK HESAPLAMA ---
-    function handleMealPhoto(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(ev) {
-        const img = new Image();
-        img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const maxDim = 800;
-          let w = img.width, h = img.height;
-          if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
-          else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
-          canvas.width = w;
-          canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
-          currentMealImageBase64 = dataUrl.split(',')[1];
-          const prev = document.getElementById('mealPreview');
-          prev.src = dataUrl;
-          prev.style.display = 'block';
-          document.getElementById('clearPhotoBtn').style.display = 'inline-flex';
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearMealPhoto() {
-      currentMealImageBase64 = null;
-      document.getElementById('mealPhotoInput').value = '';
-      document.getElementById('mealPreview').style.display = 'none';
-      document.getElementById('clearPhotoBtn').style.display = 'none';
-    }
-
-    async function analyzeMeal() {
-      const text = document.getElementById('mealTextInput').value.trim();
-      if (!text && !currentMealImageBase64) {
-        showToast('Önce yemek fotoğrafı seç ya da ne yediğini yaz.');
-        return;
-      }
-      const btn = document.getElementById('analyzeMealBtn');
-      const box = document.getElementById('aiMealResult');
-      btn.disabled = true;
-      btn.textContent = '...';
-      box.style.display = 'block';
-      box.innerHTML = '<span style="font-size:13px; color:var(--muted);">Yemek analiz ediliyor...</span>';
-
-      try {
-        const res = await fetch('/api/ai', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: 'meal', text, imageBase64: currentMealImageBase64 })
-        });
-        const json = await res.json();
-        if (!res.ok || json.error) throw new Error(json.error || '2. Adım (AI sunucusu) henüz kurulmadı.');
-        lastAiMeal = json;
-        box.innerHTML = `
-          <div style="font-weight:700; font-size:14px; margin-bottom:4px;">${esc(json.name || 'Tahmini Öğün')}</div>
-          <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">
-            Tahmini: <strong style="color:var(--amber);">${json.calories} kcal</strong> &bull; <strong style="color:var(--green);">${json.protein}g protein</strong>
-            ${json.note ? `<div style="margin-top:4px; font-size:12px;">${esc(json.note)}</div>` : ''}
-          </div>
-          <button class="btn btn-green btn-sm" onclick="confirmAiMeal()">Onayla ve Günüme Ekle</button>
-        `;
-      } catch (err) {
-        box.innerHTML = `<span style="font-size:12.5px; color:var(--coral);">${esc(err.message)}</span>`;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Hesapla';
-      }
-    }
-
-    function confirmAiMeal() {
-      if (!lastAiMeal) return;
-      addMacro(lastAiMeal.name || 'AI Öğün', parseInt(lastAiMeal.calories) || 0, parseInt(lastAiMeal.protein) || 0);
-      document.getElementById('aiMealResult').style.display = 'none';
-      document.getElementById('mealTextInput').value = '';
-      clearMealPhoto();
-      lastAiMeal = null;
-    }
-
-    // --- PROJELER ---
-    function addProject() {
-      const inp = document.getElementById('projectInput');
-      const name = inp.value.trim();
-      if (!name) return;
-      data.projects.push({ id: Date.now(), name, progress: 0 });
-      inp.value = '';
-      saveData();
-    }
-
-    function updateProject(id, delta) {
-      const p = data.projects.find(x => x.id === id);
-      if (p) p.progress = Math.max(0, Math.min(100, p.progress + delta));
-      saveData();
-    }
-
-    function deleteProject(id) {
-      data.projects = data.projects.filter(x => x.id !== id);
-      saveData();
-    }
-
-    // --- BÜTÇE ---
-    function addGoal() {
-      const name = document.getElementById('goalName').value.trim();
-      const target = parseFloat(document.getElementById('goalTarget').value);
-      if (!name || !target || target <= 0) return;
-      data.goals.push({ id: Date.now(), name, saved: 0, target });
-      document.getElementById('goalName').value = '';
-      document.getElementById('goalTarget').value = '';
-      saveData();
-    }
-
-    function openMoneyModal(id) {
-      activeGoalId = id;
-      const g = data.goals.find(x => x.id === id);
-      document.getElementById('moneyModalTitle').textContent = g ? `${g.name} (${data.settings.currency})` : 'Para Ekle';
-      document.getElementById('moneyDeltaInput').value = '';
-      document.getElementById('moneyModal').classList.add('open');
-      setTimeout(() => document.getElementById('moneyDeltaInput').focus(), 100);
-    }
-
-    function confirmAddMoney() {
-      const val = parseFloat(document.getElementById('moneyDeltaInput').value);
-      if (isNaN(val) || !activeGoalId) return;
-      const g = data.goals.find(x => x.id === activeGoalId);
-      if (g) g.saved = Math.max(0, g.saved + val);
-      closeModal('moneyModal');
-      saveData();
-    }
-
-    function deleteGoal(id) {
-      data.goals = data.goals.filter(x => x.id !== id);
-      saveData();
-    }
-
-    function addTx() {
-      const title = document.getElementById('txTitle').value.trim();
-      const amount = parseFloat(document.getElementById('txAmount').value);
-      const type = document.getElementById('txType').value;
-      if (!title || isNaN(amount) || amount <= 0) return;
-      const dateStr = parseDateKey(selectedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
-      data.transactions.unshift({ id: Date.now(), title, amount, type, date: dateStr });
-      if (data.transactions.length > 25) data.transactions.pop();
-      document.getElementById('txTitle').value = '';
-      document.getElementById('txAmount').value = '';
-      saveData();
-    }
-
-    function deleteTx(id) {
-      data.transactions = data.transactions.filter(x => x.id !== id);
-      saveData();
-    }
-
-    // --- AYARLAR & YEDEK ---
-    function openSettings() {
-      document.getElementById('setWaterGoal').value = data.settings.waterGoal;
-      document.getElementById('setCalGoal').value = data.settings.calGoal;
-      document.getElementById('setProtGoal').value = data.settings.protGoal;
-      document.getElementById('setCurrency').value = data.settings.currency;
-      document.getElementById('settingsModal').classList.add('open');
-      lucide.createIcons();
-    }
-
-    function saveSettings() {
-      data.settings.waterGoal = Math.max(1, parseInt(document.getElementById('setWaterGoal').value) || 10);
-      data.settings.calGoal = Math.max(500, parseInt(document.getElementById('setCalGoal').value) || 2200);
-      data.settings.protGoal = Math.max(20, parseInt(document.getElementById('setProtGoal').value) || 130);
-      data.settings.currency = document.getElementById('setCurrency').value;
-      closeModal('settingsModal');
-      saveData();
-      showToast('Ayarlar kaydedildi.');
-    }
-
-    function exportBackup() {
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `kflow-yedek-${getDateKey()}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Yedek dosyası indirildi.');
-    }
-
-    function importBackup(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(ev) {
-        try {
-          const imported = JSON.parse(ev.target.result);
-          if (!imported.days) throw new Error();
-          data = { ...defaultData, ...imported, settings: { ...defaultData.settings, ...(imported.settings || {}) } };
-          saveData();
-          closeModal('settingsModal');
-          showToast('Yedek başarıyla geri yüklendi!');
-        } catch {
-          showToast('Geçersiz yedek dosyası.');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    // --- KFLOW AI SOHBET ---
-    function addChatMsg(text, sender) {
-      const box = document.getElementById('chatBox');
-      const div = document.createElement('div');
-      div.className = 'msg ' + sender;
-      div.textContent = text;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-      return div;
-    }
-
-    function quickAsk(promptText) {
-      document.getElementById('aiInput').value = promptText;
-      sendToAI();
-    }
-
-    async function sendToAI() {
-      const inp = document.getElementById('aiInput');
-      const question = inp.value.trim();
-      if (!question) return;
-
-      addChatMsg(question, 'user');
-      inp.value = '';
-      const btn = document.getElementById('aiSendBtn');
-      btn.disabled = true;
-      const loadingMsg = addChatMsg('Düşünüyor...', 'bot');
-
-      const day = getDay();
-      const summary = {
-        date: selectedDate,
-        water: `${day.water}/${data.settings.waterGoal} bardak`,
-        calories: `${day.calories}/${data.settings.calGoal} kcal`,
-        protein: `${day.protein}/${data.settings.protGoal} g`,
-        weight: data.weight ? `${data.weight} kg` : 'Girilmedi',
-        meals: day.meals.map(m => `${m.name} (${m.cal}kcal, ${m.prot}g)`),
-        routines: data.routines.map(r => `${r.text} (${day.doneRoutines.includes(r.id) ? 'Yapıldı' : 'Bekliyor'})`),
-        tasks: day.tasks.map(t => `${t.text} (${t.done ? 'Yapıldı' : 'Bekliyor'})`),
-        workouts: data.workouts.slice(0, 3).map(w => `${w.date}: ${w.text}`),
-        projects: data.projects.map(p => `${p.name} (%${p.progress})`),
-        goals: data.goals.map(g => `${g.name}: ${g.saved}/${g.target} ${data.settings.currency}`)
-      };
-
-      try {
-        const res = await fetch('/api/ai', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: 'chat', question, summary })
-        });
-        const json = await res.json();
-        if (!res.ok || json.error) throw new Error(json.error || '2. Adım (AI sunucusu) henüz kurulmadı.');
-        loadingMsg.textContent = json.reply;
-      } catch (err) {
-        loadingMsg.textContent = err.message;
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    // --- EKRANI ÇİZ ---
-    function renderAll() {
-      applyTheme();
-      const day = getDay();
-      const cur = data.settings.currency || '€';
-      const todayKey = getDateKey();
-
-      // Tarih etiketi
-      const dObj = parseDateKey(selectedDate);
-      const label = dObj.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'short' });
-      const isToday = selectedDate === todayKey;
-      document.getElementById('selectedDateLabel').textContent = isToday ? `Bugün · ${label}` : label;
-      document.getElementById('dateCenterBtn').classList.toggle('not-today', !isToday);
-      document.getElementById('jumpTodayBtn').style.display = isToday ? 'none' : 'flex';
-
-      // Seri
-      document.getElementById('streakCount').textContent = calcStreak();
-
-      // Günlük Skor
-      const score = calcDayScore(selectedDate);
-      document.getElementById('dailyPercent').textContent = score + '%';
-      document.getElementById('dailyProgressBar').style.width = score + '%';
-
-      // Son 7 Gün Grafiği
-      const weekBars = document.getElementById('weekBars');
-      let barsHtml = '';
-      for (let i = 6; i >= 0; i--) {
-        const wd = new Date();
-        wd.setDate(wd.getDate() - i);
-        const wKey = getDateKey(wd);
-        const wScore = calcDayScore(wKey);
-        const dayShort = wd.toLocaleDateString('tr-TR', { weekday: 'short' }).slice(0, 2);
-        const color = wScore >= 100 ? 'var(--green)' : (wScore >= 50 ? 'var(--primary)' : 'var(--amber)');
-        barsHtml += `
-          <div class="week-col ${wKey === selectedDate ? 'selected' : ''}" onclick="selectCalendarDay('${wKey}')">
-            <div class="week-track">
-              <div class="week-fill" style="height:${Math.max(4, wScore)}%; background:${wScore > 0 ? color : 'transparent'};"></div>
-            </div>
-            <span class="week-label">${dayShort}</span>
-          </div>
-        `;
-      }
-      weekBars.innerHTML = barsHtml;
-
-      // Su
-      document.getElementById('waterVal').textContent = day.water;
-      document.getElementById('waterGoalVal').textContent = data.settings.waterGoal;
-      document.getElementById('waterGoalLabel').textContent = data.settings.waterGoal;
-      document.getElementById('waterBar').style.width = Math.min(100, (day.water / data.settings.waterGoal) * 100) + '%';
-
-      // Görevler + Sabit Rutinler
-      const taskList = document.getElementById('taskList');
-      const routineHtml = data.routines.map(r => {
-        const done = day.doneRoutines.includes(r.id);
-        return `
-          <div class="list-item">
-            <label class="task-main ${done ? 'done' : ''}">
-              <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleRoutineDone(${r.id})">
-              <div class="task-text-wrap">
-                <span class="task-text">${esc(r.text)}</span>
-                <div class="task-badges">
-                  <span class="badge badge-routine"><i data-lucide="repeat" style="width:10px;height:10px;"></i> Her gün</span>
-                  ${r.time ? `<span class="badge badge-time"><i data-lucide="clock" style="width:10px;height:10px;"></i> ${esc(r.time)}</span>` : ''}
-                </div>
-              </div>
-            </label>
-            <div class="row-actions">
-              <button class="mini-icon-btn" title="iPhone Takvim Alarmı Ekle" onclick="exportAlarmICS('${esc(r.text)}', '${esc(r.time)}', true)"><i data-lucide="bell-plus" style="width:16px;"></i></button>
-              <button class="mini-icon-btn danger" title="Rutini Sil" onclick="deleteRoutine(${r.id})"><i data-lucide="trash-2" style="width:15px;"></i></button>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      const tasksHtml = day.tasks.map(t => `
-        <div class="list-item">
-          <label class="task-main ${t.done ? 'done' : ''}">
-            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTaskDone(${t.id})">
-            <div class="task-text-wrap">
-              <span class="task-text">${esc(t.text)}</span>
-              ${t.time ? `<div class="task-badges"><span class="badge badge-time"><i data-lucide="clock" style="width:10px;height:10px;"></i> ${esc(t.time)}</span></div>` : ''}
-            </div>
-          </label>
-          <div class="row-actions">
-            <button class="mini-icon-btn" title="iPhone Takvim Alarmı Ekle" onclick="exportAlarmICS('${esc(t.text)}', '${esc(t.time)}', false)"><i data-lucide="bell-plus" style="width:16px;"></i></button>
-            <button class="mini-icon-btn danger" title="Görevi Sil" onclick="deleteTask(${t.id})"><i data-lucide="trash-2" style="width:15px;"></i></button>
-          </div>
-        </div>
-      `).join('');
-
-      taskList.innerHTML = (routineHtml + tasksHtml) || '<div class="empty-msg">Bu gün için görev yok. Aşağıdan ekleyebilirsin.</div>';
-
-      // Makrolar & Öğünler
-      document.getElementById('macroGoalLabel').textContent = `${data.settings.calGoal} kcal / ${data.settings.protGoal}g`;
-      document.getElementById('calVal').textContent = day.calories;
-      document.getElementById('protVal').textContent = day.protein;
-      document.getElementById('calBar').style.width = Math.min(100, (day.calories / data.settings.calGoal) * 100) + '%';
-      document.getElementById('protBar').style.width = Math.min(100, (day.protein / data.settings.protGoal) * 100) + '%';
-      document.getElementById('weightDisplay').textContent = data.weight ? `${data.weight} kg` : '-- kg';
-
-      const mealList = document.getElementById('mealList');
-      mealList.innerHTML = day.meals.length === 0 ? '' : day.meals.map(m => `
-        <div class="list-item" style="padding:7px 0;">
-          <div style="font-size:13px;">
-            <strong>${esc(m.name)}</strong>
-            <span style="color:var(--muted); margin-left:6px;">${m.cal} kcal · ${m.prot}g</span>
-          </div>
-          <button class="mini-icon-btn danger" onclick="deleteMeal(${m.id})"><i data-lucide="x" style="width:15px;"></i></button>
-        </div>
-      `).join('');
-
-      // Antrenmanlar
-      const workoutList = document.getElementById('workoutList');
-      workoutList.innerHTML = data.workouts.length === 0 ? '<div class="empty-msg">Henüz antrenman kaydı yok.</div>' : data.workouts.map(w => `
-        <div class="list-item">
-          <div>
-            <div style="font-size:14px;">${esc(w.text)}</div>
-            <div style="font-size:11px; color:var(--muted);">${esc(w.date)}</div>
-          </div>
-          <button class="mini-icon-btn danger" onclick="deleteWorkout(${w.id})"><i data-lucide="trash-2" style="width:15px;"></i></button>
-        </div>
-      `).join('');
-
-      // Projeler
-      const projectList = document.getElementById('projectList');
-      projectList.innerHTML = data.projects.length === 0 ? '<div class="empty-msg">Henüz proje eklenmedi.</div>' : data.projects.map(p => `
-        <div style="padding:12px 0; border-bottom:1px solid var(--border);">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <strong style="font-size:14px;">${esc(p.name)}</strong>
-            <div style="display:flex; align-items:center; gap:5px;">
-              <span style="font-size:12px; color:var(--coral); font-weight:800;">%${p.progress}</span>
-              <button class="btn btn-ghost btn-sm" onclick="updateProject(${p.id}, -10)">-10</button>
-              <button class="btn btn-coral btn-sm" onclick="updateProject(${p.id}, 10)">+10</button>
-              <button class="mini-icon-btn danger" onclick="deleteProject(${p.id})"><i data-lucide="trash-2" style="width:15px;"></i></button>
-            </div>
-          </div>
-          <div class="progress-wrap"><div class="progress-fill" style="width:${p.progress}%; background:var(--coral);"></div></div>
-        </div>
-      `).join('');
-
-      // Bütçe Hedefleri
-      const totalSaved = data.goals.reduce((sum, g) => sum + g.saved, 0);
-      document.getElementById('totalSaved').textContent = `${totalSaved.toLocaleString('tr-TR')} ${cur}`;
-
-      const goalList = document.getElementById('goalList');
-      goalList.innerHTML = data.goals.length === 0 ? '<div class="empty-msg">Henüz birikim hedefi eklenmedi.</div>' : data.goals.map(g => {
-        const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
-        return `
-          <div style="padding:12px 0; border-bottom:1px solid var(--border);">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <div>
-                <strong style="font-size:14px;">${esc(g.name)}</strong>
-                <div style="font-size:12px; color:var(--muted);">${g.saved} ${cur} / ${g.target} ${cur} (%${pct})</div>
-              </div>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <button class="btn btn-amber btn-sm" onclick="openMoneyModal(${g.id})">+ Para</button>
-                <button class="mini-icon-btn danger" onclick="deleteGoal(${g.id})"><i data-lucide="trash-2" style="width:15px;"></i></button>
-              </div>
-            </div>
-            <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:var(--amber);"></div></div>
-          </div>
-        `;
-      }).join('');
-
-      // Gelir & Harcama
-      const txList = document.getElementById('txList');
-      txList.innerHTML = data.transactions.length === 0 ? '<div class="empty-msg">Henüz gelir/gider kaydı yok.</div>' : data.transactions.map(tx => `
-        <div class="list-item">
-          <div>
-            <div style="font-size:13.5px; font-weight:600;">${esc(tx.title)}</div>
-            <div style="font-size:11px; color:var(--muted);">${esc(tx.date)}</div>
-          </div>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <strong style="font-size:14px; color:${tx.type === 'in' ? 'var(--green)' : 'var(--red)'};">
-              ${tx.type === 'in' ? '+' : '-'}${tx.amount} ${cur}
-            </strong>
-            <button class="mini-icon-btn danger" onclick="deleteTx(${tx.id})"><i data-lucide="x" style="width:15px;"></i></button>
-          </div>
-        </div>
-      `).join('');
-
-      lucide.createIcons();
-    }
-
-    renderAll();
-  </script>
+  <p id="saveWarning" role="alert" hidden>Tarayıcı kaydı yapılamadı. Kapatmadan önce Ayarlar’dan yedek indir.</p>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
 </body>
 </html>
