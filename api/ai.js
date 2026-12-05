@@ -1,11 +1,12 @@
 module.exports = async function handler(req, res) {
   const apiKey = process.env.GEMINI_API_KEY;
-  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   const modelsToTry = [...new Set([
-    primaryModel,
+    process.env.GEMINI_MODEL,
+    'gemini-3.8-flash-lite',
+    'gemini-3.8-flash',
     'gemini-flash-latest',
-    'gemini-3.8-flash-lite'
-  ])];
+    'gemini-flash-lite-latest'
+  ].filter(Boolean))];
 
   function extractText(json) {
     const parts = json.candidates?.[0]?.content?.parts || [];
@@ -16,7 +17,7 @@ module.exports = async function handler(req, res) {
       .trim();
   }
 
-  async function callModel(model, payload, timeoutMs) {
+  async function sendOnce(model, payload, timeoutMs) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -35,7 +36,7 @@ module.exports = async function handler(req, res) {
       try {
         json = JSON.parse(raw);
       } catch {
-        return { ok: false, fallbackable: true, ms: Date.now() - started, message: 'Geçersiz sunucu yanıtı.' };
+        return { ok: false, status: apiRes.status, fallbackable: true, ms: Date.now() - started, message: 'Geçersiz yanıt' };
       }
 
       if (!apiRes.ok || json.error) {
@@ -45,62 +46,71 @@ module.exports = async function handler(req, res) {
           apiRes.status === 429 ||
           apiRes.status === 404 ||
           /high demand|overloaded|unavailable|not found|no longer available/i.test(msg);
-        return { ok: false, fallbackable, ms: Date.now() - started, message: msg };
+        return { ok: false, status: apiRes.status, fallbackable, ms: Date.now() - started, message: msg };
       }
 
       const out = extractText(json);
       if (!out) {
-        return { ok: false, fallbackable: true, ms: Date.now() - started, message: 'Boş yanıt döndü.' };
+        return { ok: false, status: 200, fallbackable: true, ms: Date.now() - started, message: 'Boş yanıt' };
       }
       return { ok: true, text: out, ms: Date.now() - started };
     } catch (err) {
       const isTimeout = err.name === 'AbortError';
       return {
         ok: false,
-        fallbackable: false,
+        status: 0,
+        fallbackable: true,
         ms: Date.now() - started,
-        message: isTimeout ? `Yanıt ${Math.round(timeoutMs / 1000)} sn içinde gelmedi.` : err.message
+        message: isTimeout ? `${Math.round(timeoutMs / 1000)} sn zaman aşımı` : err.message
       };
     } finally {
       clearTimeout(timer);
     }
   }
 
-  // Tarayıcıdan /api/ai veya /api/ai?test=1 açıldığında teşhis verir
-  if (req.method === 'GET') {
-    const isLiveTest = req.query && req.query.test === '1';
-    if (!isLiveTest || !apiKey) {
-      return res.status(200).json({
-        durum: 'KFlow AI sunucusu calisiyor',
-        apiAnahtariTanimliMi: Boolean(apiKey),
-        modeller: modelsToTry,
-        ipucu: 'Canli test icin adresin sonuna ?test=1 ekle'
+  async function callModel(model, basePayload, timeoutMs) {
+    const fastPayload = {
+      ...basePayload,
+      generationConfig: {
+        ...(basePayload.generationConfig || {}),
+        thinkingConfig: { thinkingLevel: 'minimal' }
+      }
+    };
+
+    const first = await sendOnce(model, fastPayload, timeoutMs);
+    if (first.ok) return first;
+
+    // Model thinkingConfig parametresini kabul etmezse normal istekle tekrar dene
+    if (first.status === 400) {
+      return sendOnce(model, basePayload, timeoutMs);
+    }
+    return first;
+  }
+
+  async function listFlashModels() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    try {
+      const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`, {
+        signal: controller.signal
       });
+      const listJson = await listRes.json();
+      return (listJson.models || [])
+        .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent') && /flash/i.test(m.name))
+        .map((m) => m.name.replace('models/', ''))
+        .slice(0, 6);
+    } catch {
+      return [];
+    } finally {
+      clearTimeout(timer);
     }
+  }
 
-    const testResult = await callModel(
-      primaryModel,
-      { contents: [{ parts: [{ text: 'Sadece "Calisiyor" yaz.' }] }] },
-      18000
-    );
-
-    let flashModeller = [];
-    if (!testResult.ok) {
-      try {
-        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
-        const listJson = await listRes.json();
-        flashModeller = (listJson.models || [])
-          .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent') && /flash/i.test(m.name))
-          .map((m) => m.name.replace('models/', ''));
-      } catch {}
-    }
-
+  if (req.method === 'GET') {
     return res.status(200).json({
-      denenenModel: primaryModel,
-      basariliMi: testResult.ok,
-      sureMs: testResult.ms,
-      yanitVeyaHata: testResult.ok ? testResult.text : testResult.message,
-      aktifFlashModeller: flashModeller
+      durum: 'KFlow AI sunucusu calisiyor',
+      apiAnahtariTanimliMi: Boolean(apiKey),
+      modeller: modelsToTry
     });
   }
 
@@ -114,23 +124,25 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  async function askGemini(payload) {
-    const deadline = Date.now() + 21000;
+  async function askGemini(basePayload) {
+    const deadline = Date.now() + 19500;
     const errors = [];
 
     for (const model of modelsToTry) {
       const remaining = deadline - Date.now();
-      if (remaining < 4000) break;
+      if (remaining < 3500) break;
 
-      const timeoutMs = model === primaryModel ? Math.min(18000, remaining) : Math.min(10000, remaining);
-      const result = await callModel(model, payload, timeoutMs);
+      const timeoutMs = Math.min(8500, remaining);
+      const result = await callModel(model, basePayload, timeoutMs);
       if (result.ok) return result.text;
 
       errors.push(`${model}: ${result.message}`);
       if (!result.fallbackable) break;
     }
 
-    throw new Error(`AI yanıt veremedi (${errors.join(' | ')})`);
+    const available = await listFlashModels();
+    const hint = available.length ? ` | Açık modeller: ${available.join(', ')}` : '';
+    throw new Error(`AI yanıt veremedi (${errors.join(' | ')}${hint})`);
   }
 
   try {
@@ -164,7 +176,7 @@ Sadece şu JSON formatında dön:
         generationConfig: {
           responseMimeType: 'application/json',
           temperature: 0.3,
-          maxOutputTokens: 1024
+          maxOutputTokens: 512
         }
       });
 
@@ -204,7 +216,7 @@ Soru: ${question}`;
 
       const reply = await askGemini({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.5, maxOutputTokens: 1024 }
+        generationConfig: { temperature: 0.5, maxOutputTokens: 512 }
       });
 
       return res.status(200).json({ reply });
