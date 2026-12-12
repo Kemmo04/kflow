@@ -6,8 +6,8 @@
   <title>KFlow</title>
   <meta name="theme-color" content="#090e1a" id="metaThemeColor">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="style.css?v=4">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="stylesheet" href="style.css?v=5">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icon.png">
@@ -211,51 +211,86 @@
         </div>
       </section>
 
-      <!-- 4. BÜTÇE & HEDEFLER -->
+      <!-- 4. BÜTÇE & HEDEFLER (BAĞLI KASA) -->
       <section id="budget" class="screen">
         <div class="section-title">
           <div class="section-title-left" style="color:var(--amber);">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg> Bütçe &amp; Hedefler
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg> Bütçe
           </div>
+          <span id="budgetMonthLabel" class="month-tag">Aralık 2026</span>
         </div>
 
+        <!-- Bütçe Kokpiti -->
         <div class="card card-accent-amber">
-          <div class="card-title" style="margin-bottom:6px;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--amber);"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"></path><path d="M16 10h.01"></path><path d="M2 8v1a2 2 0 0 0 2 2h1"></path></svg> Toplam Birikim
+          <div class="card-header" style="margin-bottom:4px;">
+            <div class="card-title">Kalan Bütçe (Kasa)</div>
+            <button type="button" class="inline-edit-btn" data-click="openIncomeModal">Aylık Gelir</button>
           </div>
-          <div style="font-size:32px; font-weight:800; color:var(--amber);" id="totalSaved">0 €</div>
+          <div class="budget-hero-val" id="remainingBudget">0 €</div>
+          <div class="progress-wrap" style="margin-top:10px;">
+            <div id="budgetSpendBar" class="progress-fill" style="width:0%; background:var(--amber);"></div>
+          </div>
+          <div class="budget-mini-grid">
+            <button type="button" class="budget-mini-box clickable" data-click="openIncomeModal">
+              <span class="budget-mini-label">Aylık Gelir ✎</span>
+              <strong id="monthlyIncomeVal" class="budget-mini-val">0 €</strong>
+            </button>
+            <div class="budget-mini-box">
+              <span class="budget-mini-label">Harcanan</span>
+              <strong id="monthSpentVal" class="budget-mini-val" style="color:var(--red);">0 €</strong>
+            </div>
+            <div class="budget-mini-box">
+              <span class="budget-mini-label">Birikim</span>
+              <strong id="totalSaved" class="budget-mini-val" style="color:var(--amber);">0 €</strong>
+            </div>
+          </div>
         </div>
 
+        <!-- Hızlı İşlem Ekle -->
+        <div class="card">
+          <div class="seg-control">
+            <button type="button" class="seg-btn active" id="txModeOut" data-click="setTxMode" data-mode="out">- Harcama</button>
+            <button type="button" class="seg-btn" id="txModeIn" data-click="setTxMode" data-mode="in">+ Gelir</button>
+          </div>
+          <div class="input-col">
+            <div style="display:flex; gap:8px;">
+              <select id="txCategory" style="flex:1.15;"></select>
+              <input type="number" step="0.01" id="txAmount" placeholder="Tutar" style="flex:0.85;" data-keydown="addTx">
+            </div>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="txTitle" placeholder="Açıklama (Örn: Elektrik, Ayakkabı)" data-keydown="addTx">
+              <button type="button" class="btn btn-primary" data-click="addTx">Ekle</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kategori Dağılımı (Sadece harcama varken görünür) -->
+        <div class="card" id="categoryCard" hidden>
+          <div class="card-title" style="margin-bottom:10px;">Bu Ay Harcama Dağılımı</div>
+          <div id="categoryBreakdown"></div>
+        </div>
+
+        <!-- Birikim Hedefleri -->
         <div class="card">
           <div class="card-title" style="margin-bottom:8px;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--amber);"><path d="M16 10a4 4 0 0 1-8 0"></path><path d="M3.103 6.034h17.794"></path><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"></path></svg> Birikim Hedeflerin
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--amber);"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"></path><path d="M16 10h.01"></path><path d="M2 8v1a2 2 0 0 0 2 2h1"></path></svg> Birikim Hedefleri
           </div>
           <div id="goalList"></div>
           <div class="input-row">
-            <input type="text" id="goalName" placeholder="Hedef adı (Örn: Yeni PC)">
-            <input type="number" id="goalTarget" placeholder="Hedef" style="max-width:105px;">
-            <button class="btn btn-amber" data-click="addGoal">
+            <input type="text" id="goalName" placeholder="Hedef adı (Örn: Yeni PC)" data-keydown="addGoal">
+            <input type="number" id="goalTarget" placeholder="Hedef" style="max-width:105px;" data-keydown="addGoal">
+            <button type="button" class="btn btn-amber" data-click="addGoal" aria-label="Hedef ekle">
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
             </button>
           </div>
         </div>
 
+        <!-- Son Hareketler -->
         <div class="card">
           <div class="card-title" style="margin-bottom:8px;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--primary);"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg> Son Gelir &amp; Harcamalar
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--primary);"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg> Son Hareketler
           </div>
           <div id="txList"></div>
-          <div class="input-col">
-            <input type="text" id="txTitle" placeholder="Açıklama (Örn: Harçlık, Kahve)">
-            <div style="display:flex; gap:8px;">
-              <input type="number" id="txAmount" placeholder="Tutar">
-              <select id="txType" style="max-width:110px;">
-                <option value="in">+ Gelir</option>
-                <option value="out">- Gider</option>
-              </select>
-              <button class="btn btn-primary" data-click="addTx">Ekle</button>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -377,6 +412,10 @@
             <option value="$">Dolar ($)</option>
           </select>
         </div>
+        <label class="setting-check">
+          <input type="checkbox" id="setSound">
+          <span>Ses efektleri (para &amp; onay sesi)</span>
+        </label>
         <button class="btn btn-primary" data-click="saveSettings">Ayarları Kaydet</button>
         <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:6px;">
           <label class="field-label">Veri Yedekleme</label>
@@ -392,25 +431,49 @@
     </div>
   </div>
 
-  <!-- PARA EKLEME MODALI -->
+  <!-- AYLIK GELİR MODALI -->
+  <div class="modal-backdrop" id="incomeModal" data-click="incomeBackdrop">
+    <div class="modal">
+      <div class="card-header">
+        <strong style="font-size:15px;">Aylık Sabit Gelir</strong>
+        <button class="mini-icon-btn" data-click="closeIncome">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <p style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">Aylık maaş veya düzenli bütçeni gir; harcamaların buradan otomatik düşer.</p>
+      <div class="input-row">
+        <input type="number" step="0.01" id="monthlyIncomeInput" placeholder="Örn: 1500" data-keydown="saveMonthlyIncome">
+        <button class="btn btn-amber" data-click="saveMonthlyIncome">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BİRİKİM HEDEFİ PARA EKLE / ÇIKAR MODALI -->
   <div class="modal-backdrop" id="moneyModal" data-click="moneyBackdrop">
     <div class="modal">
       <div class="card-header">
-        <strong id="moneyModalTitle" style="font-size:15px;">Para Ekle</strong>
+        <strong id="moneyModalTitle" style="font-size:15px;">Birikim İşlemi</strong>
         <button class="mini-icon-btn" data-click="closeMoney">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
         </button>
       </div>
-      <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Çıkarmak için başına eksi (-) koyabilirsin.</p>
-      <div class="input-row">
-        <input type="number" id="moneyDeltaInput" placeholder="Örn: 20">
-        <button class="btn btn-amber" data-click="confirmAddMoney">Kaydet</button>
+      <div class="seg-control" style="margin-bottom:10px;">
+        <button type="button" class="seg-btn active" id="goalModeAdd" data-click="setGoalMode" data-mode="add">+ Ekle</button>
+        <button type="button" class="seg-btn" id="goalModeSub" data-click="setGoalMode" data-mode="sub">- Çıkar</button>
       </div>
+      <div class="input-row">
+        <input type="number" step="0.01" min="0" id="moneyDeltaInput" placeholder="Örn: 50" data-keydown="confirmAddMoney">
+        <button class="btn btn-amber" data-click="confirmAddMoney">Onayla</button>
+      </div>
+      <label class="setting-check" style="margin-top:10px;">
+        <input type="checkbox" id="moneyLinkCash" checked>
+        <span id="moneyLinkCashLabel">Kalan bütçeden düş</span>
+      </label>
     </div>
   </div>
 
   <p id="saveWarning" role="alert" hidden>Tarayıcı kaydı yapılamadı. Kapatmadan önce Ayarlar’dan yedek indir.</p>
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

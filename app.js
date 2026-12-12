@@ -9,8 +9,50 @@ const ICONS = {
   x: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
 };
 
+const EXPENSE_CATS = [
+  'Fatura (Elektrik/Su/İnt)',
+  'Market & Gıda',
+  'Giyim & Ayakkabı',
+  'Yeme & İçme',
+  'Ulaşım',
+  'Kira & Ev',
+  'Kişisel & Bakım',
+  'Eğlence',
+  'Birikim Aktarımı',
+  'Diğer'
+];
+
+const INCOME_CATS = [
+  'Maaş / Harçlık',
+  'Ek Gelir',
+  'Satış / Proje',
+  'Birikimden Çekim',
+  'Diğer'
+];
+
+const CAT_COLORS = {
+  'Fatura (Elektrik/Su/İnt)': '#0ea5e9',
+  'Market & Gıda': '#10b981',
+  'Giyim & Ayakkabı': '#f97316',
+  'Yeme & İçme': '#eab308',
+  'Ulaşım': '#06b6d4',
+  'Kira & Ev': '#6366f1',
+  'Kişisel & Bakım': '#ec4899',
+  'Eğlence': '#8b5cf6',
+  'Birikim Aktarımı': '#f59e0b',
+  'Diğer': '#94a3b8'
+};
+
 function esc(str) {
   return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+}
+
+function round2(n) {
+  return Math.round((Number(n) || 0) * 100) / 100;
+}
+
+function fmtNum(n) {
+  return round2(n).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 }
 
 function getDateKey(d = new Date()) {
@@ -25,8 +67,91 @@ function parseDateKey(key) {
   return new Date(y, m - 1, d);
 }
 
+// --- SES EFEKTLERİ (Web Audio API - harici dosya yok) ---
+let audioCtx = null;
+function playSound(kind) {
+  if (data && data.settings && data.settings.sound === false) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+
+    const tone = (freq, start, dur, vol = 0.09, type = 'sine') => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+    };
+
+    if (kind === 'coin') {
+      tone(987.77, now, 0.11, 0.08, 'triangle');
+      tone(1318.51, now + 0.075, 0.18, 0.09, 'triangle');
+      tone(1760, now + 0.145, 0.22, 0.06, 'sine');
+    } else if (kind === 'spend') {
+      tone(440, now, 0.09, 0.06, 'sine');
+      tone(330, now + 0.07, 0.14, 0.06, 'sine');
+    } else if (kind === 'pop') {
+      tone(660, now, 0.08, 0.05, 'sine');
+    }
+  } catch {}
+}
+
+// --- SAYI ANİMASYONU ---
+const animState = new WeakMap();
+function animateNumber(el, target, formatFn, forceFromZero = false) {
+  if (!el) return;
+  const end = round2(target);
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const prev = animState.get(el);
+
+  if (prev && prev.raf) cancelAnimationFrame(prev.raf);
+
+  if (reduceMotion || (!forceFromZero && prev === undefined)) {
+    el.textContent = formatFn(end);
+    animState.set(el, { val: end, raf: null });
+    return;
+  }
+
+  const start = forceFromZero ? 0 : (prev ? prev.val : end);
+  if (start === end) {
+    el.textContent = formatFn(end);
+    return;
+  }
+
+  const dur = 420;
+  const t0 = performance.now();
+  el.classList.remove('num-pop');
+  void el.offsetWidth;
+  el.classList.add('num-pop');
+
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const cur = start + (end - start) * eased;
+    el.textContent = formatFn(p < 1 ? cur : end);
+    if (p < 1) {
+      const raf = requestAnimationFrame(step);
+      animState.set(el, { val: cur, raf });
+    } else {
+      animState.set(el, { val: end, raf: null });
+    }
+  };
+  const raf = requestAnimationFrame(step);
+  animState.set(el, { val: start, raf });
+}
+
 const defaultData = {
-  settings: { theme: 'dark', waterGoal: 10, calGoal: 2200, protGoal: 130, currency: '€' },
+  settings: { theme: 'dark', waterGoal: 10, calGoal: 2200, protGoal: 130, currency: '€', sound: true },
+  monthlyIncome: 0,
   routines: [
     { id: 101, text: 'Sabah yüz yıkama & bakım', time: '09:00' },
     { id: 102, text: 'İngilizce pratiği', time: '' },
@@ -46,6 +171,7 @@ function validateData(input) {
   const number = x => typeof x === 'number' && Number.isFinite(x);
   const id = x => Number.isSafeInteger(x) && x >= 0;
   const string = x => typeof x === 'string';
+  const optString = x => x == null || string(x);
   const time = x => x == null || x === '' || (string(x) && /^([01]\d|2[0-3]):[0-5]\d$/.test(x));
 
   function rows(items, fields) {
@@ -67,12 +193,21 @@ function validateData(input) {
 
   const cfg = value.settings;
   check(['€', '₺', '$', 'RSD'].includes(cfg.currency) && ['light', 'dark'].includes(cfg.theme));
+  check(typeof cfg.sound === 'boolean');
+  check(number(value.monthlyIncome) && value.monthlyIncome >= 0);
   for (const key of ['waterGoal', 'calGoal', 'protGoal']) check(number(cfg[key]) && cfg[key] > 0);
   rows(value.routines, { text: string, time });
   rows(value.workouts, { text: string, date: string });
   rows(value.projects, { name: string, progress: number });
   rows(value.goals, { name: string, saved: number, target: x => number(x) && x > 0 });
-  rows(value.transactions, { title: string, amount: number, date: string, type: x => ['in', 'out'].includes(x) });
+  rows(value.transactions, {
+    title: string,
+    amount: number,
+    date: string,
+    type: x => ['in', 'out'].includes(x),
+    category: optString,
+    month: optString
+  });
   check(string(value.weight) || number(value.weight));
 
   for (const [key, day] of Object.entries(value.days)) {
@@ -127,6 +262,8 @@ let selectedDate = getDateKey();
 let calViewDate = new Date();
 let isRoutineMode = false;
 let activeGoalId = null;
+let goalModalMode = 'add';
+let txMode = 'out';
 let currentMealImageBase64 = null;
 let lastAiMeal = null;
 let aiHistory = [];
@@ -276,13 +413,14 @@ function calcStreak() {
 const waterFunFacts = [
   'Süper gidiyorsun! Beynin yaklaşık %75 sudan oluşur.',
   'Harika! Bir bardak su odaklanmanı doğrudan artırır.',
-  'Kralll! Hedefe bir adım daha yaklaştın.',
+  'Hedefe bir adım daha yaklaştın!',
   'Devam! Kasların toparlanması için su en az protein kadar önemli.'
 ];
 
 function changeWater(delta) {
   const day = getDay();
   day.water = Math.max(0, Math.min(Math.max(30, data.settings.waterGoal), day.water + delta));
+  if (delta > 0) playSound(day.water === data.settings.waterGoal ? 'coin' : 'pop');
   saveData();
   if (delta > 0) {
     if (day.water === data.settings.waterGoal) showToast('Günlük su hedefine ulaştın!');
@@ -317,7 +455,10 @@ function toggleRoutineDone(id) {
   const day = getDay();
   const idx = day.doneRoutines.indexOf(id);
   if (idx >= 0) day.doneRoutines.splice(idx, 1);
-  else day.doneRoutines.push(id);
+  else {
+    day.doneRoutines.push(id);
+    playSound('pop');
+  }
   saveData();
 }
 
@@ -330,7 +471,10 @@ function deleteRoutine(id) {
 function toggleTaskDone(id) {
   const day = getDay();
   const t = day.tasks.find(x => x.id === id);
-  if (t) t.done = !t.done;
+  if (t) {
+    t.done = !t.done;
+    if (t.done) playSound('pop');
+  }
   saveData();
 }
 
@@ -395,6 +539,7 @@ function addMacro(customName, customCal, customProt) {
     document.getElementById('calInput').value = '';
     document.getElementById('protInput').value = '';
   }
+  playSound('pop');
   saveData();
   showToast(`${name} eklendi (+${cal} kcal, +${prot}g)`);
 }
@@ -426,6 +571,7 @@ function addWorkout() {
   const dateStr = parseDateKey(selectedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
   data.workouts.unshift({ id: Date.now(), text, date: dateStr });
   inp.value = '';
+  playSound('pop');
   saveData();
 }
 
@@ -510,11 +656,14 @@ async function analyzeMeal() {
     box.innerHTML = `
       <div style="font-weight:700; font-size:14px; margin-bottom:4px;">${esc(json.name || 'Tahmini Öğün')}</div>
       <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">
-        Tahmini: <strong style="color:var(--amber);">${json.calories} kcal</strong> &bull; <strong style="color:var(--green);">${json.protein}g protein</strong>
+        Tahmini: <strong id="aiMealCalAnim" style="color:var(--amber);">0 kcal</strong> &bull; <strong id="aiMealProtAnim" style="color:var(--green);">0g protein</strong>
         ${json.note ? `<div style="margin-top:4px; font-size:12px;">${esc(json.note)}</div>` : ''}
       </div>
       <button class="btn btn-green btn-sm" data-click="confirmAiMeal">Onayla ve Günüme Ekle</button>
     `;
+    animateNumber(document.getElementById('aiMealCalAnim'), json.calories, v => `${Math.round(v)} kcal`, true);
+    animateNumber(document.getElementById('aiMealProtAnim'), json.protein, v => `${Math.round(v)}g protein`, true);
+    playSound('pop');
   } catch (err) {
     box.innerHTML = `<span style="font-size:12.5px; color:var(--coral);">${esc(err.name === 'TimeoutError' ? 'Yanıt gecikti, tekrar dene.' : err.message)}</span>`;
   } finally {
@@ -533,7 +682,7 @@ function confirmAiMeal() {
   lastAiMeal = null;
 }
 
-// --- PROJELER & BÜTÇE ---
+// --- PROJELER ---
 function addProject() {
   const inp = document.getElementById('projectInput');
   const name = inp.value.trim();
@@ -554,49 +703,146 @@ function deleteProject(id) {
   saveData();
 }
 
+// --- BÜTÇE & BAĞLI KASA ---
+function populateCategorySelect() {
+  const sel = document.getElementById('txCategory');
+  if (!sel) return;
+  const list = txMode === 'in' ? INCOME_CATS : EXPENSE_CATS;
+  const current = sel.value;
+  sel.innerHTML = list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  if (list.includes(current)) sel.value = current;
+}
+
+function setTxMode(mode) {
+  txMode = mode === 'in' ? 'in' : 'out';
+  document.getElementById('txModeOut').classList.toggle('active', txMode === 'out');
+  document.getElementById('txModeIn').classList.toggle('active', txMode === 'in');
+  populateCategorySelect();
+}
+
+function openIncomeModal() {
+  document.getElementById('monthlyIncomeInput').value = data.monthlyIncome || '';
+  document.getElementById('incomeModal').classList.add('open');
+  setTimeout(() => document.getElementById('monthlyIncomeInput').focus(), 100);
+}
+
+function saveMonthlyIncome() {
+  const val = parseFloat(document.getElementById('monthlyIncomeInput').value);
+  if (!Number.isFinite(val) || val < 0) return showToast('Geçerli bir tutar gir.');
+  data.monthlyIncome = round2(val);
+  closeModal('incomeModal');
+  playSound('coin');
+  saveData();
+  showToast('Aylık gelir güncellendi.');
+}
+
 function addGoal() {
   const name = document.getElementById('goalName').value.trim();
   const target = parseFloat(document.getElementById('goalTarget').value);
-  if (!name || !Number.isFinite(target) || target <= 0) return;
-  data.goals.push({ id: Date.now(), name, saved: 0, target });
+  if (!name || !Number.isFinite(target) || target <= 0) return showToast('Hedef adı ve tutarını gir.');
+  data.goals.push({ id: Date.now(), name, saved: 0, target: round2(target) });
   document.getElementById('goalName').value = '';
   document.getElementById('goalTarget').value = '';
+  playSound('pop');
   saveData();
+}
+
+function setGoalMode(mode) {
+  goalModalMode = mode === 'sub' ? 'sub' : 'add';
+  document.getElementById('goalModeAdd').classList.toggle('active', goalModalMode === 'add');
+  document.getElementById('goalModeSub').classList.toggle('active', goalModalMode === 'sub');
+  document.getElementById('moneyLinkCashLabel').textContent =
+    goalModalMode === 'add' ? 'Kalan bütçeden düş' : 'Kalan bütçeye geri ekle';
 }
 
 function openMoneyModal(id) {
   activeGoalId = id;
   const g = data.goals.find(x => x.id === id);
-  document.getElementById('moneyModalTitle').textContent = g ? `${g.name} (${data.settings.currency})` : 'Para Ekle';
+  document.getElementById('moneyModalTitle').textContent = g ? `${g.name} (${data.settings.currency})` : 'Birikim İşlemi';
   document.getElementById('moneyDeltaInput').value = '';
+  document.getElementById('moneyLinkCash').checked = true;
+  setGoalMode('add');
   document.getElementById('moneyModal').classList.add('open');
   setTimeout(() => document.getElementById('moneyDeltaInput').focus(), 100);
 }
 
 function confirmAddMoney() {
-  const val = parseFloat(document.getElementById('moneyDeltaInput').value);
-  if (!Number.isFinite(val) || activeGoalId == null) return;
+  const raw = parseFloat(document.getElementById('moneyDeltaInput').value);
+  if (!Number.isFinite(raw) || raw === 0 || activeGoalId == null) return showToast('Geçerli bir tutar gir.');
   const g = data.goals.find(x => x.id === activeGoalId);
-  if (g) g.saved = Math.max(0, g.saved + val);
+  if (!g) return;
+
+  const amount = round2(Math.abs(raw));
+  const mode = raw < 0 ? 'sub' : goalModalMode;
+  const linkCash = document.getElementById('moneyLinkCash').checked;
+  const dateStr = parseDateKey(selectedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  const monthKey = selectedDate.slice(0, 7);
+
+  if (mode === 'add') {
+    g.saved = round2(g.saved + amount);
+    if (linkCash) {
+      data.transactions.unshift({
+        id: Date.now(),
+        title: `${g.name} birikimi`,
+        amount,
+        type: 'out',
+        category: 'Birikim Aktarımı',
+        date: dateStr,
+        month: monthKey
+      });
+    }
+    playSound('coin');
+    showToast(`${g.name} hedefine +${fmtNum(amount)} ${data.settings.currency} eklendi!`);
+  } else {
+    const deducted = round2(Math.min(g.saved, amount));
+    if (deducted <= 0) return showToast('Bu hedefte çıkarılacak bakiye yok.');
+    g.saved = round2(g.saved - deducted);
+    if (linkCash) {
+      data.transactions.unshift({
+        id: Date.now(),
+        title: `${g.name} çekimi`,
+        amount: deducted,
+        type: 'in',
+        category: 'Birikimden Çekim',
+        date: dateStr,
+        month: monthKey
+      });
+    }
+    playSound('spend');
+    showToast(`${g.name} hedefinden -${fmtNum(deducted)} ${data.settings.currency} çıkarıldı.`);
+  }
+
   closeModal('moneyModal');
   saveData();
 }
 
 function deleteGoal(id) {
+  if (!confirm('Bu birikim hedefi silinsin mi?')) return;
   data.goals = data.goals.filter(x => x.id !== id);
   saveData();
 }
 
 function addTx() {
-  const title = document.getElementById('txTitle').value.trim();
+  const cat = document.getElementById('txCategory').value || 'Diğer';
+  const titleInput = document.getElementById('txTitle').value.trim();
+  const title = titleInput || cat;
   const amount = parseFloat(document.getElementById('txAmount').value);
-  const type = document.getElementById('txType').value;
-  if (!title || !Number.isFinite(amount) || amount <= 0) return;
+  if (!Number.isFinite(amount) || amount <= 0) return showToast('Geçerli bir tutar gir.');
   const dateStr = parseDateKey(selectedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
-  data.transactions.unshift({ id: Date.now(), title, amount, type, date: dateStr });
+  data.transactions.unshift({
+    id: Date.now(),
+    title,
+    amount: round2(amount),
+    type: txMode,
+    category: cat,
+    date: dateStr,
+    month: selectedDate.slice(0, 7)
+  });
   document.getElementById('txTitle').value = '';
   document.getElementById('txAmount').value = '';
+  playSound(txMode === 'in' ? 'coin' : 'spend');
   saveData();
+  showToast(txMode === 'in' ? `+${fmtNum(amount)} ${data.settings.currency} gelir eklendi.` : `-${fmtNum(amount)} ${data.settings.currency} harcama düşüldü.`);
 }
 
 function deleteTx(id) {
@@ -610,6 +856,7 @@ function openSettings() {
   document.getElementById('setCalGoal').value = data.settings.calGoal;
   document.getElementById('setProtGoal').value = data.settings.protGoal;
   document.getElementById('setCurrency').value = data.settings.currency;
+  document.getElementById('setSound').checked = data.settings.sound !== false;
   document.getElementById('settingsModal').classList.add('open');
 }
 
@@ -618,6 +865,7 @@ function saveSettings() {
   data.settings.calGoal = Math.max(500, parseInt(document.getElementById('setCalGoal').value, 10) || 2200);
   data.settings.protGoal = Math.max(20, parseInt(document.getElementById('setProtGoal').value, 10) || 130);
   data.settings.currency = document.getElementById('setCurrency').value;
+  data.settings.sound = document.getElementById('setSound').checked;
   closeModal('settingsModal');
   saveData();
   showToast('Ayarlar kaydedildi.');
@@ -767,7 +1015,7 @@ let previousTasks = null;
 
 function renderToday(day) {
   const score = calcDayScore(selectedDate);
-  document.getElementById('dailyPercent').textContent = score + '%';
+  animateNumber(document.getElementById('dailyPercent'), score, v => `${Math.round(v)}%`);
   document.getElementById('dailyProgressBar').style.width = score + '%';
 
   const weekBars = document.getElementById('weekBars');
@@ -843,8 +1091,8 @@ function renderToday(day) {
 
 function renderFitness(day) {
   document.getElementById('macroGoalLabel').textContent = `${data.settings.calGoal} kcal / ${data.settings.protGoal}g`;
-  document.getElementById('calVal').textContent = day.calories;
-  document.getElementById('protVal').textContent = day.protein;
+  animateNumber(document.getElementById('calVal'), day.calories, v => String(Math.round(v)));
+  animateNumber(document.getElementById('protVal'), day.protein, v => String(Math.round(v)));
   document.getElementById('calBar').style.width = Math.min(100, (day.calories / data.settings.calGoal) * 100) + '%';
   document.getElementById('protBar').style.width = Math.min(100, (day.protein / data.settings.protGoal) * 100) + '%';
   document.getElementById('weightDisplay').textContent = data.weight ? `${data.weight} kg` : '-- kg';
@@ -891,22 +1139,78 @@ function renderGrowth() {
 }
 
 function renderBudget(cur) {
-  const totalSaved = data.goals.reduce((sum, g) => sum + g.saved, 0);
-  document.getElementById('totalSaved').textContent = `${totalSaved.toLocaleString('tr-TR')} ${cur}`;
+  populateCategorySelect();
 
+  const dObj = parseDateKey(selectedDate);
+  const monthKey = selectedDate.slice(0, 7);
+  const todayMonthKey = getDateKey().slice(0, 7);
+  const monthLabel = dObj.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+  document.getElementById('budgetMonthLabel').textContent = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
+
+  const monthTxs = data.transactions.filter(tx => (tx.month || todayMonthKey) === monthKey);
+  const extraIn = monthTxs.filter(tx => tx.type === 'in').reduce((s, tx) => s + tx.amount, 0);
+  const monthOut = monthTxs.filter(tx => tx.type === 'out').reduce((s, tx) => s + tx.amount, 0);
+  const baseIncome = Number(data.monthlyIncome) || 0;
+  const totalIn = baseIncome + extraIn;
+  const remaining = round2(totalIn - monthOut);
+  const totalSaved = round2(data.goals.reduce((sum, g) => sum + g.saved, 0));
+
+  const remEl = document.getElementById('remainingBudget');
+  remEl.classList.toggle('negative', remaining < 0);
+  animateNumber(remEl, remaining, v => `${fmtNum(v)} ${cur}`);
+  animateNumber(document.getElementById('monthlyIncomeVal'), baseIncome, v => `${fmtNum(v)} ${cur}`);
+  animateNumber(document.getElementById('monthSpentVal'), monthOut, v => `${fmtNum(v)} ${cur}`);
+  animateNumber(document.getElementById('totalSaved'), totalSaved, v => `${fmtNum(v)} ${cur}`);
+
+  const spendPct = totalIn > 0 ? Math.min(100, Math.round((monthOut / totalIn) * 100)) : (monthOut > 0 ? 100 : 0);
+  const spendBar = document.getElementById('budgetSpendBar');
+  spendBar.style.width = `${spendPct}%`;
+  spendBar.style.background = spendPct >= 85 ? 'var(--red)' : (spendPct >= 60 ? 'var(--amber)' : 'var(--green)');
+
+  // Kategori Dağılımı
+  const catTotals = {};
+  for (const tx of monthTxs) {
+    if (tx.type !== 'out') continue;
+    const cat = tx.category || 'Diğer';
+    catTotals[cat] = round2((catTotals[cat] || 0) + tx.amount);
+  }
+  const catEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+  const catCard = document.getElementById('categoryCard');
+  if (catEntries.length === 0) {
+    catCard.hidden = true;
+  } else {
+    catCard.hidden = false;
+    document.getElementById('categoryBreakdown').innerHTML = catEntries.map(([cat, val]) => {
+      const pct = monthOut > 0 ? Math.round((val / monthOut) * 100) : 0;
+      const color = CAT_COLORS[cat] || 'var(--primary)';
+      return `
+        <div class="cat-item">
+          <div class="cat-head">
+            <span class="cat-name">${esc(cat)}</span>
+            <span class="cat-val">${fmtNum(val)} ${cur} (%${pct})</span>
+          </div>
+          <div class="cat-bar-track">
+            <div class="cat-bar-fill" style="width:${pct}%; background:${color};"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Birikim Hedefleri
   const goalList = document.getElementById('goalList');
   goalList.innerHTML = data.goals.length === 0 ? '<div class="empty-msg">Henüz birikim hedefi eklenmedi.</div>' : data.goals.map(g => {
     const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
     return `
       <div style="padding:12px 0; border-bottom:1px solid var(--border);">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
+          <div style="min-width:0;">
             <strong style="font-size:14px;">${esc(g.name)}</strong>
-            <div style="font-size:12px; color:var(--muted);">${g.saved} ${cur} / ${g.target} ${cur} (%${pct})</div>
+            <div style="font-size:12px; color:var(--muted);">${fmtNum(g.saved)} ${cur} / ${fmtNum(g.target)} ${cur} (%${pct})</div>
           </div>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <button class="btn btn-amber btn-sm" data-click="openMoneyModal" data-id="${g.id}">+ Para</button>
-            <button class="mini-icon-btn danger" aria-label="Hedefi sil" data-click="deleteGoal" data-id="${g.id}">${ICONS.trash}</button>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <button type="button" class="btn btn-amber btn-sm" data-click="openMoneyModal" data-id="${g.id}">± Para</button>
+            <button type="button" class="mini-icon-btn danger" aria-label="Hedefi sil" data-click="deleteGoal" data-id="${g.id}">${ICONS.trash}</button>
           </div>
         </div>
         <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:var(--amber);"></div></div>
@@ -914,18 +1218,21 @@ function renderBudget(cur) {
     `;
   }).join('');
 
+  // Son Hareketler (seçili ay)
   const txList = document.getElementById('txList');
-  txList.innerHTML = data.transactions.length === 0 ? '<div class="empty-msg">Henüz gelir/gider kaydı yok.</div>' : data.transactions.map(tx => `
+  txList.innerHTML = monthTxs.length === 0 ? '<div class="empty-msg">Bu ay için gelir veya harcama kaydı yok.</div>' : monthTxs.map(tx => `
     <div class="list-item">
-      <div>
-        <div style="font-size:13.5px; font-weight:600;">${esc(tx.title)}</div>
-        <div style="font-size:11px; color:var(--muted);">${esc(tx.date)}</div>
+      <div style="min-width:0;">
+        <div style="font-size:13.5px; font-weight:600; word-break:break-word;">${esc(tx.title)}</div>
+        <div style="font-size:11px; color:var(--muted); margin-top:2px;">
+          ${tx.category ? `<span class="tx-cat-badge">${esc(tx.category)}</span>` : ''}${esc(tx.date)}
+        </div>
       </div>
-      <div style="display:flex; align-items:center; gap:6px;">
+      <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
         <strong style="font-size:14px; color:${tx.type === 'in' ? 'var(--green)' : 'var(--red)'};">
-          ${tx.type === 'in' ? '+' : '-'}${tx.amount} ${cur}
+          ${tx.type === 'in' ? '+' : '-'}${fmtNum(tx.amount)} ${cur}
         </strong>
-        <button class="mini-icon-btn danger" aria-label="İşlemi sil" data-click="deleteTx" data-id="${tx.id}">${ICONS.x}</button>
+        <button type="button" class="mini-icon-btn danger" aria-label="İşlemi sil" data-click="deleteTx" data-id="${tx.id}">${ICONS.x}</button>
       </div>
     </div>
   `).join('');
@@ -949,8 +1256,14 @@ const controls = {
   saveWeight: () => saveWeight(),
   addWorkout: () => addWorkout(),
   addProject: () => addProject(),
+  openIncomeModal: () => openIncomeModal(),
+  incomeBackdrop: (el, event) => { if (event.target === el) closeModal('incomeModal'); },
+  closeIncome: () => closeModal('incomeModal'),
+  saveMonthlyIncome: () => saveMonthlyIncome(),
+  setTxMode: el => setTxMode(el.dataset.mode),
   addGoal: () => addGoal(),
   addTx: () => addTx(),
+  setGoalMode: el => setGoalMode(el.dataset.mode),
   askDay: () => quickAsk('Seçili günün verilerine bakıp kısa bir analiz ve tavsiye ver.', true),
   askMeal: () => quickAsk('Yüksek proteinli, pratik ve sağlıklı bir öğün fikri ver.'),
   askFocus: () => quickAsk('Bu hafta için kolay uygulanabilir, net bir odak planı öner.'),
@@ -1002,4 +1315,5 @@ for (const type of ['click', 'change', 'keydown']) {
   });
 }
 
+populateCategorySelect();
 renderAll();
