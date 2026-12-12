@@ -7,15 +7,7 @@
   <meta name="theme-color" content="#090e1a" id="metaThemeColor">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="style.css?v=3">
-  <style>
-    [hidden] { display: none !important; }
-    @media (display-mode: standalone) {
-      header {
-        padding-top: max(58px, calc(16px + env(safe-area-inset-top, 0px))) !important;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="style.css?v=4">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icon.png">
@@ -267,30 +259,43 @@
         </div>
       </section>
 
-      <!-- 5. AI ASİSTAN -->
+      <!-- 5. TAM EKRAN KFLOW AI -->
       <section id="ai" class="screen">
-        <div class="section-title">
-          <div class="section-title-left" style="color:var(--ai);">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg> KFlow AI
-          </div>
-        </div>
-        <div class="card card-accent-ai">
-          <div class="quick-prompts">
-            <button class="chip" data-click="askDay">Bugün nasılım?</button>
-            <button class="chip" data-click="askMeal">Ne yiyeyim?</button>
-            <button class="chip" data-click="askFocus">Haftalık odak</button>
-          </div>
-          <label class="privacy-toggle">
-            <input type="checkbox" id="shareDay"> Su, öğün toplamları ve tamamlanan görev sayısını AI ile paylaş
-          </label>
-          <div class="chat-box" id="chatBox">
-            <div class="msg bot">Sorunu yazabilirsin. Günlük sayıları paylaşmak istersen yukarıdaki kutuyu işaretle.</div>
-          </div>
-          <div class="input-row">
-            <input type="text" id="aiInput" placeholder="KFlow AI'ye bir şey sor..." maxlength="2000" data-keydown="sendToAI">
-            <button class="btn btn-ai" id="aiSendBtn" data-click="sendToAI">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"></path><path d="M20.7 3.3 9.34 14.66"></path></svg>
+        <div class="ai-shell">
+          <div class="ai-toolbar">
+            <label class="ai-privacy-pill" id="shareDayPill">
+              <input type="checkbox" id="shareDay" data-change="toggleShareDay">
+              <span class="ai-pill-dot"></span>
+              <span>Günlük verilerimi paylaş</span>
+            </label>
+            <button type="button" class="ai-new-btn" data-click="clearChat" title="Yeni Sohbet">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"></path></svg>
+              <span>Yeni</span>
             </button>
+          </div>
+
+          <div class="ai-messages" id="chatBox">
+            <div class="ai-welcome" id="aiWelcome">
+              <div class="ai-welcome-badge">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg>
+              </div>
+              <h2 class="ai-welcome-title">KFlow AI</h2>
+              <p class="ai-welcome-sub">Spor, beslenme, rutinler veya günün planı hakkında dilediğini sor.</p>
+              <div class="ai-suggestions">
+                <button type="button" class="ai-suggestion-btn" data-click="askDay">Bugün nasılım? Verilerimi yorumla</button>
+                <button type="button" class="ai-suggestion-btn" data-click="askMeal">Yüksek proteinli pratik öğün öner</button>
+                <button type="button" class="ai-suggestion-btn" data-click="askFocus">Bu hafta için net bir odak planı yap</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ai-composer">
+            <div class="ai-input-shell">
+              <input type="text" id="aiInput" placeholder="KFlow AI'ye yaz..." maxlength="2000" data-keydown="sendToAI">
+              <button type="button" class="ai-send-btn" id="aiSendBtn" aria-label="Gönder" data-click="sendToAI">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg>
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -406,6 +411,6 @@
 
   <p id="saveWarning" role="alert" hidden>Tarayıcı kaydı yapılamadı. Kapatmadan önce Ayarlar’dan yedek indir.</p>
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

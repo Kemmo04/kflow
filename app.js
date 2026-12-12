@@ -94,10 +94,7 @@ let storageBlocked = false;
 function loadData() {
   try {
     const rawV2 = localStorage.getItem(V2_KEY);
-    if (rawV2) {
-      const parsed = JSON.parse(rawV2);
-      return validateData(parsed);
-    }
+    if (rawV2) return validateData(JSON.parse(rawV2));
     const rawV1 = localStorage.getItem(V1_KEY);
     if (rawV1) {
       const v1 = JSON.parse(rawV1);
@@ -106,8 +103,7 @@ function loadData() {
       if (Array.isArray(v1.workouts)) migrated.workouts = v1.workouts;
       if (Array.isArray(v1.projects)) migrated.projects = v1.projects;
       if (Array.isArray(v1.goals)) migrated.goals = v1.goals;
-      const todayKey = getDateKey();
-      migrated.days[todayKey] = {
+      migrated.days[getDateKey()] = {
         water: v1.water || 0,
         calories: v1.calories || 0,
         protein: v1.protein || 0,
@@ -115,8 +111,7 @@ function loadData() {
         tasks: [],
         doneRoutines: []
       };
-      validateData(migrated);
-      return migrated;
+      return validateData(migrated);
     }
   } catch {
     const warn = document.getElementById('saveWarning');
@@ -134,6 +129,7 @@ let isRoutineMode = false;
 let activeGoalId = null;
 let currentMealImageBase64 = null;
 let lastAiMeal = null;
+let aiHistory = [];
 
 function getDay(key = selectedDate) {
   if (!data.days[key]) {
@@ -189,6 +185,8 @@ function openTab(tabId, btn) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.getElementById(tabId).classList.add('active');
   btn.classList.add('active');
+  document.querySelector('.app').classList.toggle('ai-mode', tabId === 'ai');
+  if (tabId !== 'ai') window.scrollTo(0, 0);
   renderAll();
 }
 
@@ -342,7 +340,6 @@ function deleteTask(id) {
   saveData();
 }
 
-// iPhone / Takvim Alarmı (.ics)
 function exportAlarmICS(title, timeStr, isRoutine) {
   const cleanDate = selectedDate.replace(/-/g, '');
   const t = timeStr && timeStr.includes(':') ? timeStr.replace(':', '') + '00' : '090000';
@@ -437,7 +434,7 @@ function deleteWorkout(id) {
   saveData();
 }
 
-// --- FOTOĞRAF & YAZI İLE AI YEMEK HESAPLAMA ---
+// --- AI YEMEK HESAPLAMA ---
 function handleMealPhoto(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -536,7 +533,7 @@ function confirmAiMeal() {
   lastAiMeal = null;
 }
 
-// --- PROJELER ---
+// --- PROJELER & BÜTÇE ---
 function addProject() {
   const inp = document.getElementById('projectInput');
   const name = inp.value.trim();
@@ -557,7 +554,6 @@ function deleteProject(id) {
   saveData();
 }
 
-// --- BÜTÇE ---
 function addGoal() {
   const name = document.getElementById('goalName').value.trim();
   const target = parseFloat(document.getElementById('goalTarget').value);
@@ -658,18 +654,40 @@ async function importBackup(e) {
   }
 }
 
-// --- KFLOW AI SOHBET ---
-function addChatMsg(text, sender) {
+// --- TAM EKRAN KFLOW AI SOHBET ---
+function syncSharePill() {
+  const checked = document.getElementById('shareDay').checked;
+  document.getElementById('shareDayPill').classList.toggle('active', checked);
+}
+
+function clearChat() {
+  aiHistory = [];
+  const box = document.getElementById('chatBox');
+  box.querySelectorAll('.msg').forEach(m => m.remove());
+  document.getElementById('aiWelcome').hidden = false;
+  showToast('Yeni sohbet başlatıldı.');
+}
+
+function addChatMsg(text, sender, isTyping = false) {
+  document.getElementById('aiWelcome').hidden = true;
   const box = document.getElementById('chatBox');
   const div = document.createElement('div');
   div.className = 'msg ' + sender;
-  div.textContent = text;
+  if (isTyping) {
+    div.innerHTML = '<span class="typing-dots"><span></span><span></span><span></span></span>';
+  } else {
+    div.textContent = text;
+  }
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
   return div;
 }
 
-function quickAsk(promptText) {
+function quickAsk(promptText, enableDataShare = false) {
+  if (enableDataShare) {
+    document.getElementById('shareDay').checked = true;
+    syncSharePill();
+  }
   document.getElementById('aiInput').value = promptText;
   sendToAI();
 }
@@ -677,12 +695,14 @@ function quickAsk(promptText) {
 async function sendToAI() {
   const inp = document.getElementById('aiInput');
   const question = inp.value.trim();
-  if (!question || document.getElementById('aiSendBtn').disabled) return;
+  const btn = document.getElementById('aiSendBtn');
+  if (!question || btn.disabled) return;
+
   addChatMsg(question, 'user');
   inp.value = '';
-  const btn = document.getElementById('aiSendBtn');
   btn.disabled = true;
-  const loadingMsg = addChatMsg('Düşünüyor...', 'bot');
+  const loadingMsg = addChatMsg('', 'bot', true);
+
   const day = getDay();
   const summary = document.getElementById('shareDay').checked ? {
     date: selectedDate,
@@ -696,22 +716,27 @@ async function sendToAI() {
     totalTasks: day.tasks.length + data.routines.length
   } : {};
 
+  const box = document.getElementById('chatBox');
   try {
     const res = await fetch('/api/ai', {
       signal: AbortSignal.timeout(25000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode: 'chat', question, summary })
+      body: JSON.stringify({ mode: 'chat', question, summary, history: aiHistory.slice(-6) })
     });
     if (!res.headers.get('content-type')?.includes('application/json')) {
       throw new Error('AI bağlantısı hazır değil. Diğer sekmeleri kullanabilirsin.');
     }
     const json = await res.json();
     if (!res.ok || json.error) throw new Error(json.error || 'AI yanıt vermedi.');
+
     loadingMsg.textContent = json.reply;
+    aiHistory.push({ role: 'user', text: question }, { role: 'model', text: json.reply });
+    if (aiHistory.length > 12) aiHistory = aiHistory.slice(-12);
   } catch (err) {
     loadingMsg.textContent = err.name === 'TimeoutError' ? 'Yanıt gecikti. Biraz sonra tekrar dene.' : err.message;
   } finally {
+    box.scrollTop = box.scrollHeight;
     btn.disabled = false;
   }
 }
@@ -926,10 +951,12 @@ const controls = {
   addProject: () => addProject(),
   addGoal: () => addGoal(),
   addTx: () => addTx(),
-  askDay: () => quickAsk('Seçili günün verilerine bakıp kısa bir analiz ve tavsiye ver.'),
-  askMeal: () => quickAsk('Pratik ve sağlıklı bir öğün fikri ver.'),
-  askFocus: () => quickAsk('Bu hafta için kolay uygulanabilir bir odak öner.'),
+  askDay: () => quickAsk('Seçili günün verilerine bakıp kısa bir analiz ve tavsiye ver.', true),
+  askMeal: () => quickAsk('Yüksek proteinli, pratik ve sağlıklı bir öğün fikri ver.'),
+  askFocus: () => quickAsk('Bu hafta için kolay uygulanabilir, net bir odak planı öner.'),
   sendToAI: () => sendToAI(),
+  clearChat: () => clearChat(),
+  toggleShareDay: () => syncSharePill(),
   showToday: el => openTab('today', el),
   showFitness: el => openTab('fitness', el),
   showGrowth: el => openTab('growth', el),
