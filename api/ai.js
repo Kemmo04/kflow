@@ -2,10 +2,10 @@ module.exports = async function handler(req, res) {
   const apiKey = process.env.GEMINI_API_KEY;
   const modelsToTry = [...new Set([
     process.env.GEMINI_MODEL,
-    'gemini-3.8-flash-lite',
-    'gemini-3.8-flash',
+    'gemini-flash-lite-latest',
+    'gemini-2.5-flash-lite',
     'gemini-flash-latest',
-    'gemini-flash-lite-latest'
+    'gemini-3.8-flash'
   ].filter(Boolean))];
 
   function extractText(json) {
@@ -17,11 +17,10 @@ module.exports = async function handler(req, res) {
       .trim();
   }
 
-  async function sendOnce(model, payload, timeoutMs) {
+  async function callModel(model, payload, timeoutMs) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-    const started = Date.now();
 
     try {
       const apiRes = await fetch(url, {
@@ -36,7 +35,7 @@ module.exports = async function handler(req, res) {
       try {
         json = JSON.parse(raw);
       } catch {
-        return { ok: false, status: apiRes.status, fallbackable: true, ms: Date.now() - started, message: 'Geçersiz yanıt' };
+        return { ok: false, fallbackable: true, message: 'Geçersiz sunucu yanıtı' };
       }
 
       if (!apiRes.ok || json.error) {
@@ -46,21 +45,19 @@ module.exports = async function handler(req, res) {
           apiRes.status === 429 ||
           apiRes.status === 404 ||
           /high demand|overloaded|unavailable|not found|no longer available/i.test(msg);
-        return { ok: false, status: apiRes.status, fallbackable, ms: Date.now() - started, message: msg };
+        return { ok: false, fallbackable, message: msg };
       }
 
       const out = extractText(json);
       if (!out) {
-        return { ok: false, status: 200, fallbackable: true, ms: Date.now() - started, message: 'Boş yanıt' };
+        return { ok: false, fallbackable: true, message: 'Boş yanıt döndü' };
       }
-      return { ok: true, text: out, ms: Date.now() - started };
+      return { ok: true, text: out, model };
     } catch (err) {
       const isTimeout = err.name === 'AbortError';
       return {
         ok: false,
-        status: 0,
         fallbackable: true,
-        ms: Date.now() - started,
         message: isTimeout ? `${Math.round(timeoutMs / 1000)} sn zaman aşımı` : err.message
       };
     } finally {
@@ -68,47 +65,28 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  async function callModel(model, basePayload, timeoutMs) {
-    const fastPayload = {
-      ...basePayload,
-      generationConfig: {
-        ...(basePayload.generationConfig || {}),
-        thinkingConfig: { thinkingLevel: 'minimal' }
-      }
-    };
+  async function askGemini(payload) {
+    const deadline = Date.now() + 20000;
+    const errors = [];
 
-    const first = await sendOnce(model, fastPayload, timeoutMs);
-    if (first.ok) return first;
+    for (const model of modelsToTry) {
+      const remaining = deadline - Date.now();
+      if (remaining < 3000) break;
 
-    // Model thinkingConfig parametresini kabul etmezse normal istekle tekrar dene
-    if (first.status === 400) {
-      return sendOnce(model, basePayload, timeoutMs);
+      const timeoutMs = Math.min(8500, remaining);
+      const result = await callModel(model, payload, timeoutMs);
+      if (result.ok) return result;
+
+      errors.push(`${model}: ${result.message}`);
+      if (!result.fallbackable) break;
     }
-    return first;
-  }
 
-  async function listFlashModels() {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3000);
-    try {
-      const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`, {
-        signal: controller.signal
-      });
-      const listJson = await listRes.json();
-      return (listJson.models || [])
-        .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent') && /flash/i.test(m.name))
-        .map((m) => m.name.replace('models/', ''))
-        .slice(0, 6);
-    } catch {
-      return [];
-    } finally {
-      clearTimeout(timer);
-    }
+    throw new Error(`AI yanıt veremedi (${errors.join(' | ')})`);
   }
 
   if (req.method === 'GET') {
     return res.status(200).json({
-      durum: 'KFlow AI sunucusu calisiyor',
+      durum: 'KFlow AI sunucusu hazır',
       apiAnahtariTanimliMi: Boolean(apiKey),
       modeller: modelsToTry
     });
@@ -120,36 +98,15 @@ module.exports = async function handler(req, res) {
 
   if (!apiKey) {
     return res.status(500).json({
-      error: 'Vercel ayarlarında GEMINI_API_KEY görünmüyor. Ekleyip Redeploy yapmalısın.'
+      error: 'Vercel ayarlarında GEMINI_API_KEY tanımlı değil.'
     });
-  }
-
-  async function askGemini(basePayload) {
-    const deadline = Date.now() + 19500;
-    const errors = [];
-
-    for (const model of modelsToTry) {
-      const remaining = deadline - Date.now();
-      if (remaining < 3500) break;
-
-      const timeoutMs = Math.min(8500, remaining);
-      const result = await callModel(model, basePayload, timeoutMs);
-      if (result.ok) return result.text;
-
-      errors.push(`${model}: ${result.message}`);
-      if (!result.fallbackable) break;
-    }
-
-    const available = await listFlashModels();
-    const hint = available.length ? ` | Açık modeller: ${available.join(', ')}` : '';
-    throw new Error(`AI yanıt veremedi (${errors.join(' | ')}${hint})`);
   }
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
     const { mode } = body;
 
-    // 1) YEMEK ANALİZİ
+    // 1) YEMEK KALORİ & PROTEİN ANALİZİ (FOTOĞRAF VEYA YAZI)
     if (mode === 'meal') {
       const text = typeof body.text === 'string' ? body.text.slice(0, 600).trim() : '';
       const imageBase64 = typeof body.imageBase64 === 'string' ? body.imageBase64 : null;
@@ -160,41 +117,42 @@ module.exports = async function handler(req, res) {
 
       const parts = [
         {
-          text: `Beslenme uzmanısın. Verilen yemek bilgisinden (ve varsa fotoğraftan) yalnızca gördüğün/yazılan yiyeceklerin gerçekçi kalori ve proteinini hesapla; olmayan malzeme ekleme.
-Sadece şu JSON formatında dön:
-{"name": "Kısa yemek adı", "calories": 400, "protein": 25, "note": "En fazla 8 kelimelik Türkçe özet"}`
+          text: `Sen bir beslenme asistanısın. Verilen yemek bilgisinden ve varsa fotoğraftan yalnızca gördüğün/yazılan yiyeceklerin gerçekçi toplam kalori ve proteinini tahmin et; olmayan malzeme ekleme.
+Yalnızca şu JSON formatında yanıt ver:
+{"name": "Kısa Türkçe yemek adı", "calories": 400, "protein": 25, "note": "En fazla 8 kelimelik kısa Türkçe yorum"}`
         }
       ];
 
-      if (text) parts.push({ text: `Yemek: ${text}` });
+      if (text) parts.push({ text: `Yemek açıklaması: ${text}` });
       if (imageBase64) {
         parts.push({ inlineData: { mimeType: 'image/jpeg', data: imageBase64 } });
       }
 
-      const rawText = await askGemini({
-        contents: [{ parts }],
+      const result = await askGemini({
+        contents: [{ role: 'user', parts }],
         generationConfig: {
           responseMimeType: 'application/json',
           temperature: 0.3,
-          maxOutputTokens: 512
+          maxOutputTokens: 350
         }
       });
 
-      const match = rawText.match(/\{[\s\S]*\}/);
+      const match = result.text.match(/\{[\s\S]*\}/);
       if (!match) {
         return res.status(500).json({ error: 'Yemek tahmini okunamadı, açıklamayı biraz daha net yazıp tekrar dene.' });
       }
-      const parsed = JSON.parse(match[0]);
 
+      const parsed = JSON.parse(match[0]);
       return res.status(200).json({
-        name: parsed.name || 'Tahmini Öğün',
-        calories: Math.round(Number(parsed.calories) || 0),
-        protein: Math.round(Number(parsed.protein) || 0),
-        note: parsed.note || ''
+        name: String(parsed.name || 'Tahmini Öğün').slice(0, 80),
+        calories: Math.max(0, Math.round(Number(parsed.calories) || 0)),
+        protein: Math.max(0, Math.round(Number(parsed.protein) || 0)),
+        note: String(parsed.note || '').slice(0, 140),
+        model: result.model
       });
     }
 
-    // 2) KİŞİSEL KOÇ SOHBETİ
+    // 2) KİŞİSEL KOÇ SOHBETİ (Geçmiş mesaj destekli)
     if (mode === 'chat') {
       const question = typeof body.question === 'string' ? body.question.slice(0, 2000).trim() : '';
       if (!question) return res.status(400).json({ error: 'Soru boş olamaz.' });
@@ -208,18 +166,27 @@ Sadece şu JSON formatında dön:
 - Kalori: ${s.calories ?? 0}/${s.calGoal ?? 2200} kcal
 - Protein: ${s.protein ?? 0}/${s.protGoal ?? 130} g
 - Tamamlanan görev/rutin: ${s.completed ?? 0}/${s.totalTasks ?? '?'}`
-        : 'Kullanıcı bugün kişisel verilerini paylaşmadı; sadece sorusuna doğrudan, samimi ve kısa cevap ver.';
+        : 'Kullanıcı bugün kişisel verilerini paylaşmadı; sadece sorusuna doğrudan cevap ver.';
 
-      const prompt = `Sen KFlow uygulamasındaki samimi, net kişisel koçsun. Türkçe ve en fazla 3-4 kısa cümleyle doğrudan cevap ver.
-${dataBlock}
-Soru: ${question}`;
+      const systemText = `Sen KFlow uygulamasındaki samimi, net ve pratik kişisel koçsun. Türkçe konuş, gereksiz uzatmadan doğrudan işe yarayan cevaplar ver (genellikle 2-4 kısa cümle).
+${dataBlock}`;
 
-      const reply = await askGemini({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.5, maxOutputTokens: 512 }
+      const rawHistory = Array.isArray(body.history) ? body.history.slice(-6) : [];
+      const contents = [];
+      for (const item of rawHistory) {
+        if (!item || typeof item.text !== 'string' || !item.text.trim()) continue;
+        const role = item.role === 'model' ? 'model' : 'user';
+        contents.push({ role, parts: [{ text: item.text.slice(0, 1200) }] });
+      }
+      contents.push({ role: 'user', parts: [{ text: question }] });
+
+      const result = await askGemini({
+        systemInstruction: { parts: [{ text: systemText }] },
+        contents,
+        generationConfig: { temperature: 0.5, maxOutputTokens: 700 }
       });
 
-      return res.status(200).json({ reply });
+      return res.status(200).json({ reply: result.text, model: result.model });
     }
 
     return res.status(400).json({ error: 'Geçersiz istek modu.' });
