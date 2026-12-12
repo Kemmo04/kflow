@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#090e1a" id="metaThemeColor">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icon.png">
@@ -27,7 +27,7 @@
         <button class="icon-btn" title="Açık / Koyu Tema" data-click="toggleTheme">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="themeIcon" style="width:17px;"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
         </button>
-        <button class="icon-btn" title="Ayarlar &amp; Hedefler" data-click="openSettings">
+        <button class="icon-btn" title="Ayarlar &amp; Profil" data-click="openSettings">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:17px;"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>
         </button>
       </div>
@@ -66,7 +66,6 @@
           <div class="week-bars" id="weekBars"></div>
         </div>
 
-        <!-- Günlük Özet Kokpiti -->
         <div class="cockpit-grid">
           <button type="button" class="cockpit-tile" data-click="jumpTab" data-tab="fitness">
             <span class="cockpit-label">Kalan Kalori</span>
@@ -122,18 +121,16 @@
                 <option value="interval">X günde bir</option>
                 <option value="weekly">Haftanın günleri</option>
               </select>
-              <input type="time" id="newTaskTime" style="max-width:102px;" title="Saat (isteğe bağlı)">
+              <input type="time" id="newTaskTime" style="max-width:110px;" title="Saat (isteğe bağlı)">
               <button type="button" class="btn btn-primary" data-click="addTask">Ekle</button>
             </div>
 
-            <!-- X günde bir ayarı -->
             <div id="repeatIntervalRow" class="repeat-subrow" hidden>
               <span>Her</span>
               <input type="number" id="repeatIntervalDays" min="2" max="90" value="4" style="max-width:68px; text-align:center;">
               <span>günde bir (bu günden başlayarak)</span>
             </div>
 
-            <!-- Haftanın günleri seçimi -->
             <div id="repeatWeekdaysRow" class="weekday-picker" hidden>
               <button type="button" class="day-chip" data-click="toggleWeekday" data-day="1">Pt</button>
               <button type="button" class="day-chip" data-click="toggleWeekday" data-day="2">Sa</button>
@@ -147,88 +144,135 @@
         </div>
       </section>
 
-      <!-- 2. SPOR & BESLENME -->
+      <!-- 2. SPOR & BESLENME (AYRIK 2 ALT GÖRÜNÜM) -->
       <section id="fitness" class="screen">
         <div class="section-title">
           <div class="section-title-left" style="color:var(--green);">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"></path><path d="m2.5 21.5 1.4-1.4"></path><path d="m20.1 3.9 1.4-1.4"></path><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"></path><path d="m9.6 14.4 4.8-4.8"></path></svg> Spor &amp; Beslenme
           </div>
+          <button type="button" class="inline-edit-btn" style="color:var(--green);" data-click="openProfile">Profilim</button>
         </div>
 
-        <div class="card card-accent-ai">
-          <div class="card-title" style="margin-bottom:8px;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--ai);"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg> AI ile Yemek Hesapla (Fotoğraf veya Yazı)
-          </div>
-          <p style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">Tabağının fotoğrafını çek ya da ne yediğini yaz; tahmini kalori ve proteini otomatik hesaplasın.</p>
-          <div style="display:flex; gap:8px; margin-bottom:8px;">
-            <label class="btn btn-ai" style="flex:1; cursor:pointer;">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg> Fotoğraf Çek / Seç
-              <input type="file" id="mealPhotoInput" accept="image/jpeg,image/png,image/webp" style="display:none;" data-change="handleMealPhoto">
-            </label>
-            <button class="btn btn-ghost" id="clearPhotoBtn" style="display:none;" data-click="clearMealPhoto">Kaldır</button>
-          </div>
-          <img id="mealPreview" class="meal-preview" alt="Yemek önizleme">
-          <div class="input-row">
-            <input type="text" id="mealTextInput" placeholder="Örn: 3 yumurta, 1 dilim ekmek, 1 kase yoğurt" data-keydown="analyzeMeal">
-            <button class="btn btn-primary" id="analyzeMealBtn" data-click="analyzeMeal">Hesapla</button>
-          </div>
-          <small class="helper-note">Hesapla düğmesi seçtiğin fotoğrafı veya öğün açıklamasını AI hizmetine gönderir.</small>
-          <div id="aiMealResult" class="ai-meal-result"></div>
+        <div class="seg-control" style="margin-bottom:14px;">
+          <button type="button" class="seg-btn active" id="fitSubNutrition" data-click="setFitnessSub" data-sub="nutrition">Beslenme</button>
+          <button type="button" class="seg-btn" id="fitSubWorkout" data-click="setFitnessSub" data-sub="workout">Antrenman</button>
         </div>
 
-        <div class="card card-accent-green">
-          <div class="card-title" style="margin-bottom:10px;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--green);"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"></path></svg> Günlük Makro (<span id="macroGoalLabel">2200 kcal / 130g</span>)
-          </div>
-          <div class="stat-grid">
-            <div class="stat-box">
-              <div class="stat-label">Kalori</div>
-              <div class="stat-val" style="color:var(--amber);"><span id="calVal">0</span> <span style="font-size:12px; color:var(--muted);">kcal</span></div>
-              <div class="progress-wrap"><div id="calBar" class="progress-fill" style="width:0%; background:var(--amber);"></div></div>
+        <!-- 2A. BESLENME PANELİ -->
+        <div id="fitnessNutritionPanel">
+          <div class="card card-accent-ai">
+            <div class="card-title" style="margin-bottom:8px;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--ai);"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg> AI ile Yemek Hesapla
             </div>
-            <div class="stat-box">
-              <div class="stat-label">Protein</div>
-              <div class="stat-val" style="color:var(--green);"><span id="protVal">0</span> <span style="font-size:12px; color:var(--muted);">g</span></div>
-              <div class="progress-wrap"><div id="protBar" class="progress-fill" style="width:0%; background:var(--green);"></div></div>
+            <p style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">Fotoğraf çek veya ne yediğini yaz; tahmini kalori ve proteini hesaplasın.</p>
+            <div style="display:flex; gap:8px; margin-bottom:8px;">
+              <label class="btn btn-ai" style="flex:1; cursor:pointer;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg> Fotoğraf Çek / Seç
+                <input type="file" id="mealPhotoInput" accept="image/jpeg,image/png,image/webp" style="display:none;" data-change="handleMealPhoto">
+              </label>
+              <button class="btn btn-ghost" id="clearPhotoBtn" style="display:none;" data-click="clearMealPhoto">Kaldır</button>
+            </div>
+            <img id="mealPreview" class="meal-preview" alt="Yemek önizleme">
+            <div class="input-row">
+              <input type="text" id="mealTextInput" placeholder="Örn: 3 yumurta, 1 kase yoğurt" data-keydown="analyzeMeal">
+              <button class="btn btn-primary" id="analyzeMealBtn" data-click="analyzeMeal">Hesapla</button>
+            </div>
+            <div id="aiMealResult" class="ai-meal-result"></div>
+          </div>
+
+          <div class="card card-accent-green">
+            <div class="card-title" style="margin-bottom:10px;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--green);"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"></path></svg> Günlük Makro (<span id="macroGoalLabel">2200 kcal / 130g</span>)
+            </div>
+            <div class="stat-grid">
+              <div class="stat-box">
+                <div class="stat-label">Kalori</div>
+                <div class="stat-val" style="color:var(--amber);"><span id="calVal">0</span> <span style="font-size:12px; color:var(--muted);">kcal</span></div>
+                <div class="progress-wrap"><div id="calBar" class="progress-fill" style="width:0%; background:var(--amber);"></div></div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">Protein</div>
+                <div class="stat-val" style="color:var(--green);"><span id="protVal">0</span> <span style="font-size:12px; color:var(--muted);">g</span></div>
+                <div class="progress-wrap"><div id="protBar" class="progress-fill" style="width:0%; background:var(--green);"></div></div>
+              </div>
+            </div>
+            <div id="mealList" style="margin-bottom:10px;"></div>
+            <div class="input-row">
+              <input type="text" id="manualMealName" placeholder="Öğün adı">
+              <input type="number" id="calInput" placeholder="kcal" style="max-width:78px;">
+              <input type="number" id="protInput" placeholder="prot" style="max-width:72px;">
+              <button class="btn btn-green" data-click="addMacro">Ekle</button>
             </div>
           </div>
-          <div id="mealList" style="margin-bottom:10px;"></div>
-          <div class="input-row">
-            <input type="text" id="manualMealName" placeholder="Öğün (isteğe bağlı)">
-            <input type="number" id="calInput" placeholder="kcal" style="max-width:78px;">
-            <input type="number" id="protInput" placeholder="prot" style="max-width:72px;">
-            <button class="btn btn-green" data-click="addMacro">Ekle</button>
+
+          <div class="card" id="favMealsCard" hidden>
+            <div class="card-title" style="margin-bottom:8px;">Sık Yediklerim (Tek Tıkla Ekle)</div>
+            <div id="favMealList" class="fav-chips"></div>
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--primary);"><path d="M12 3v18"></path><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"></path><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"></path><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"></path><path d="M7 21h10"></path></svg> Güncel Kilo
+        <!-- 2B. ANTRENMAN & VÜCUT PANELİ -->
+        <div id="fitnessWorkoutPanel" hidden>
+          <div class="card card-accent-green">
+            <div class="card-header">
+              <div class="card-title">Haftalık Program</div>
+              <button type="button" class="inline-edit-btn" style="color:var(--green);" data-click="openPresetModal">Şablon Seç</button>
             </div>
-            <strong id="weightDisplay" style="font-size:18px;">-- kg</strong>
+            <div class="weekday-picker" id="workoutDayTabs" style="margin-bottom:12px;">
+              <button type="button" class="day-chip" data-click="selectWorkoutDay" data-day="1">Pt</button>
+              <button type="button" class="day-chip" data-click="selectWorkoutDay" data-day="2">Sa</button>
+              <button type="button" class="day-chip" data-click="selectWorkoutDay" data-day="3">Ça</button>
+              <button type="button" class="day-chip" data-click="selectWorkoutDay" data-day="4">Pe</button>
+              <button type="button" class="day-chip" data-click="selectWorkoutDay" data-day="5">Cu</button>
+              <button type="button" class="day-chip" data-click="selectWorkoutDay" data-day="6">Ct</button>
+              <button type="button" class="day-chip" data-click="selectWorkoutDay" data-day="0">Pz</button>
+            </div>
+            <input type="text" id="workoutDayTitle" placeholder="Günün başlığı (Örn: Üst Vücut veya Dinlenme)" data-change="saveWorkoutDayTitle">
+            <div id="workoutExerciseList" style="margin-top:8px;"></div>
+            <div class="input-row">
+              <input type="text" id="newExerciseInput" placeholder="Hareket ekle (Örn: Şınav 4x15)" data-keydown="addWorkoutExercise">
+              <button type="button" class="btn btn-ghost" data-click="addWorkoutExercise">+ Ekle</button>
+            </div>
+            <button type="button" class="btn btn-green" style="width:100%; margin-top:12px;" data-click="completeDayWorkout">Bugünkü Antrenmanı Kaydet</button>
           </div>
-          <div class="input-row">
-            <input type="number" step="0.1" id="weightInput" placeholder="Örn: 73.5">
-            <button class="btn btn-primary" data-click="saveWeight">Kaydet</button>
-          </div>
-        </div>
 
-        <div class="card">
-          <div class="card-title" style="margin-bottom:8px;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px; color:var(--green);"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg> Antrenman Kaydı
+          <div class="card">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div class="card-title">Set Arası Dinlenme</div>
+              <strong id="restTimerDisplay" style="font-size:18px; color:var(--primary); font-variant-numeric:tabular-nums;">01:00</strong>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" data-click="startRestTimer" data-sec="60">60 sn</button>
+              <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" data-click="startRestTimer" data-sec="90">90 sn</button>
+              <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" data-click="startRestTimer" data-sec="120">120 sn</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="restStopBtn" data-click="stopRestTimer">Durdur</button>
+            </div>
           </div>
-          <div id="workoutList"></div>
-          <div class="input-row">
-            <input type="text" id="workoutInput" placeholder="Örn: Üst vücut + 20dk yürüyüş" data-keydown="addWorkout">
-            <button class="btn btn-green" data-click="addWorkout">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
-            </button>
+
+          <div class="card">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div class="card-title">Kilo Takibi</div>
+              <strong id="weightDisplay" style="font-size:18px;">-- kg</strong>
+            </div>
+            <div id="weightChart" class="weight-bars"></div>
+            <div class="input-row">
+              <input type="number" step="0.1" id="weightInput" placeholder="Güncel kilo (Örn: 73.5)" data-keydown="saveWeight">
+              <button class="btn btn-primary" data-click="saveWeight">Kaydet</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title" style="margin-bottom:8px;">Antrenman Geçmişi</div>
+            <div id="workoutList"></div>
+            <div class="input-row">
+              <input type="text" id="workoutInput" placeholder="Hızlı kayıt (Örn: 30 dk koşu)" data-keydown="addWorkout">
+              <button class="btn btn-green" data-click="addWorkout">Ekle</button>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- 3. GELİŞİM & PROJELER (ADIMLAR + ODAK ZAMANLAYICI) -->
+      <!-- 3. GELİŞİM & PROJELER -->
       <section id="growth" class="screen">
         <div class="section-title">
           <div class="section-title-left" style="color:var(--coral);">
@@ -237,7 +281,6 @@
           <span id="totalFocusBadge" class="month-tag">0 dk odak</span>
         </div>
 
-        <!-- Odak Zamanlayıcı -->
         <div class="card card-accent-coral">
           <div class="card-header" style="margin-bottom:8px;">
             <div class="card-title">Odak Sayacı</div>
@@ -252,16 +295,14 @@
           </div>
           <div class="timer-display" id="timerDisplay">25:00</div>
           <div class="timer-actions">
-            <button type="button" class="btn btn-coral" id="timerStartBtn" style="flex:1;" data-click="toggleFocusTimer">Başlat</button>
-            <button type="button" class="btn btn-ghost" id="timerFinishBtn" data-click="finishFocusTimer" hidden>Kaydet</button>
-            <button type="button" class="btn btn-ghost" id="timerResetBtn" data-click="resetFocusTimer">Sıfırla</button>
+            <button type="button" class="btn btn-coral timer-main-btn" id="timerStartBtn" data-click="toggleFocusTimer">Başlat</button>
+            <button type="button" class="btn btn-ghost timer-slide-btn" id="timerFinishBtn" data-click="finishFocusTimer">Kaydet</button>
+            <button type="button" class="btn btn-ghost timer-reset-btn" id="timerResetBtn" data-click="resetFocusTimer">Sıfırla</button>
           </div>
         </div>
 
-        <!-- Projeler & Alt Adımlar -->
         <div id="projectList"></div>
 
-        <!-- Yeni Proje Ekle -->
         <div class="card">
           <div class="card-title" style="margin-bottom:8px;">Yeni Proje / Hedef Ekle</div>
           <div class="input-row" style="margin-top:0;">
@@ -271,7 +312,7 @@
         </div>
       </section>
 
-      <!-- 4. BÜTÇE & HEDEFLER (BAĞLI KASA) -->
+      <!-- 4. BÜTÇE & HEDEFLER -->
       <section id="budget" class="screen">
         <div class="section-title">
           <div class="section-title-left" style="color:var(--amber);">
@@ -444,6 +485,7 @@
         </button>
       </div>
       <div class="input-col">
+        <button type="button" class="btn btn-ai" data-click="openProfileFromSettings">Kişisel Profil &amp; Akıllı Hedefler</button>
         <div>
           <label class="field-label">Günlük Su Hedefi (Bardak)</label>
           <input type="number" id="setWaterGoal" min="1" max="30">
@@ -469,7 +511,7 @@
         </div>
         <label class="setting-check">
           <input type="checkbox" id="setSound">
-          <span>Ses efektleri (para &amp; onay sesi)</span>
+          <span>Ses efektleri (nakit sayacı &amp; onay sesi)</span>
         </label>
         <button class="btn btn-primary" data-click="saveSettings">Ayarları Kaydet</button>
         <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:6px;">
@@ -482,6 +524,97 @@
             </label>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KİŞİSEL PROFİL & AKILLI HEDEF MODALI -->
+  <div class="modal-backdrop" id="profileModal" data-click="profileBackdrop">
+    <div class="modal">
+      <div class="card-header">
+        <strong style="font-size:16px;">Kişisel Profil &amp; Program</strong>
+        <button class="mini-icon-btn" data-click="closeProfile">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <p style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">Bilgilerine göre günlük kalori, protein ve su hedeflerin otomatik hesaplanır.</p>
+      <div class="input-col">
+        <div style="display:flex; gap:8px;">
+          <div style="flex:1;">
+            <label class="field-label">Yaş</label>
+            <input type="number" id="profAge" min="12" max="90" placeholder="Örn: 22" data-input="updateProfilePreview">
+          </div>
+          <div style="flex:1;">
+            <label class="field-label">Cinsiyet</label>
+            <select id="profGender" data-change="updateProfilePreview">
+              <option value="male">Erkek</option>
+              <option value="female">Kadın</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <div style="flex:1;">
+            <label class="field-label">Boy (cm)</label>
+            <input type="number" id="profHeight" min="120" max="230" placeholder="Örn: 175" data-input="updateProfilePreview">
+          </div>
+          <div style="flex:1;">
+            <label class="field-label">Kilo (kg)</label>
+            <input type="number" step="0.1" id="profWeight" min="35" max="220" placeholder="Örn: 73" data-input="updateProfilePreview">
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <div style="flex:1.25;">
+            <label class="field-label">Hedef</label>
+            <select id="profGoal" data-change="updateProfilePreview">
+              <option value="recomp">Yağ Yakma + Kas (Rekompozisyon)</option>
+              <option value="cut">Kilo Verme (Yağ Yakma)</option>
+              <option value="bulk">Kas &amp; Hacim Kazanma</option>
+              <option value="maintain">Form Koruma</option>
+            </select>
+          </div>
+          <div style="flex:0.75;">
+            <label class="field-label">Spor / Hafta</label>
+            <select id="profWorkouts" data-change="updateProfilePreview">
+              <option value="2">2 gün</option>
+              <option value="3">3 gün</option>
+              <option value="4" selected>4 gün</option>
+              <option value="5">5 gün</option>
+              <option value="6">6 gün</option>
+            </select>
+          </div>
+        </div>
+        <div class="profile-preview-box" id="profPreview">
+          Önerilen günlük hedefler burada hesaplanacak.
+        </div>
+        <button type="button" class="btn btn-primary" data-click="saveProfile">Hedefleri Uygula ve Kaydet</button>
+        <button type="button" class="btn btn-ai" data-click="saveProfileAndAskAI">Kaydet + AI Kişisel Program Öner</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HAZIR ANTRENMAN ŞABLONU MODALI -->
+  <div class="modal-backdrop" id="presetModal" data-click="presetBackdrop">
+    <div class="modal">
+      <div class="card-header">
+        <strong style="font-size:15px;">Hazır Antrenman Şablonu</strong>
+        <button class="mini-icon-btn" data-click="closePreset">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">Seçtiğin şablon haftalık programını otomatik doldurur; sonra istediğin gibi düzenleyebilirsin.</p>
+      <div class="input-col" style="margin-top:0;">
+        <button type="button" class="preset-option-btn" data-click="applyWorkoutPreset" data-preset="upperlower4">
+          <strong>4 Gün · Üst / Alt Vücut</strong>
+          <span>Pt Üst · Sa Alt · Pe Üst · Cu Alt</span>
+        </button>
+        <button type="button" class="preset-option-btn" data-click="applyWorkoutPreset" data-preset="fullbody3">
+          <strong>3 Gün · Full Body</strong>
+          <span>Pt, Ça ve Cu tüm vücut dengeli program</span>
+        </button>
+        <button type="button" class="preset-option-btn" data-click="applyWorkoutPreset" data-preset="ppl5">
+          <strong>5 Gün · İtiş / Çekiş / Bacak</strong>
+          <span>Pt İtiş · Sa Çekiş · Ça Bacak · Cu Üst · Ct Alt</span>
+        </button>
       </div>
     </div>
   </div>
@@ -529,6 +662,6 @@
 
   <p id="saveWarning" role="alert" hidden>Tarayıcı kaydı yapılamadı. Kapatmadan önce Ayarlar’dan yedek indir.</p>
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

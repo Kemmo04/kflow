@@ -4,6 +4,8 @@ const V1_KEY = 'kflow_data_v1';
 const ICONS = {
   repeat: '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
   clock: '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  star: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  starFill: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
   trash: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
   x: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
 };
@@ -45,6 +47,56 @@ const CAT_COLORS = {
   'Diğer': '#94a3b8'
 };
 
+const WORKOUT_PRESETS = {
+  upperlower4: {
+    1: { title: 'Üst Vücut A', exercises: ['Şınav / Bench Press 4x12', 'Barfiks / Lat Pulldown 4x10', 'Omuz Press 3x12', 'Row 3x12', 'Biceps + Triceps 3x12'] },
+    2: { title: 'Alt Vücut A', exercises: ['Squat 4x10', 'Romanian Deadlift 3x12', 'Lunge 3x12', 'Calf Raise 4x15', 'Plank 3x60 sn'] },
+    3: { title: 'Dinlenme / Yürüyüş', exercises: ['30 dk tempolu yürüyüş', '10 dk esneme'] },
+    4: { title: 'Üst Vücut B', exercises: ['Incline Şınav / Press 4x12', 'Dumbbell Row 4x12', 'Lateral Raise 4x15', 'Face Pull 3x15', 'Kol Süper Set 3x12'] },
+    5: { title: 'Alt Vücut B', exercises: ['Bulgarian Split Squat 3x10', 'Hip Thrust 4x12', 'Leg Curl / Hamstring 3x12', 'Calf Raise 3x15', 'Karın Çemberi 3x15'] },
+    6: { title: 'Aktif Dinlenme', exercises: ['8.000+ adım yürüyüş'] },
+    0: { title: 'Dinlenme', exercises: [] }
+  },
+  fullbody3: {
+    1: { title: 'Full Body A', exercises: ['Squat 4x10', 'Şınav / Bench Press 4x12', 'Barfiks / Row 4x10', 'Omuz Press 3x12', 'Plank 3x60 sn'] },
+    2: { title: 'Dinlenme', exercises: ['30 dk yürüyüş'] },
+    3: { title: 'Full Body B', exercises: ['Romanian Deadlift 4x10', 'Incline Press 3x12', 'Lat Pulldown / Barfiks 4x10', 'Lateral Raise 3x15', 'Biceps + Triceps 3x12'] },
+    4: { title: 'Dinlenme', exercises: ['30 dk yürüyüş'] },
+    5: { title: 'Full Body C', exercises: ['Lunge 3x12', 'Dips / Şınav 3x12', 'Row 4x12', 'Calf Raise 3x15', 'Karın 3x15'] },
+    6: { title: 'Aktif Dinlenme', exercises: [] },
+    0: { title: 'Dinlenme', exercises: [] }
+  },
+  ppl5: {
+    1: { title: 'İtiş (Göğüs / Omuz / Arka Kol)', exercises: ['Bench Press / Şınav 4x10', 'Incline Press 3x12', 'Omuz Press 3x12', 'Lateral Raise 4x15', 'Triceps Pushdown / Dips 3x12'] },
+    2: { title: 'Çekiş (Sırt / Ön Kol)', exercises: ['Barfiks / Pulldown 4x10', 'Barbell / Dumbbell Row 4x10', 'Face Pull 3x15', 'Hammer Curl 3x12', 'Biceps Curl 3x12'] },
+    3: { title: 'Bacak & Karın', exercises: ['Squat 4x10', 'Romanian Deadlift 3x12', 'Lunge 3x12', 'Calf Raise 4x15', 'Plank 3x60 sn'] },
+    4: { title: 'Dinlenme', exercises: ['30 dk yürüyüş'] },
+    5: { title: 'Üst Vücut', exercises: ['Incline Press 4x12', 'Row 4x12', 'Lateral Raise 3x15', 'Kol Süper Set 3x12'] },
+    6: { title: 'Alt Vücut', exercises: ['Split Squat 3x10', 'Hip Thrust 4x12', 'Hamstring Curl 3x12', 'Karın 3x15'] },
+    0: { title: 'Dinlenme', exercises: [] }
+  }
+};
+
+function makeEmptyWorkoutPlan() {
+  const plan = {};
+  for (const d of ['0', '1', '2', '3', '4', '5', '6']) plan[d] = { title: '', exercises: [] };
+  return plan;
+}
+
+function buildPlanFromPreset(presetKey) {
+  const src = WORKOUT_PRESETS[presetKey] || WORKOUT_PRESETS.upperlower4;
+  const plan = {};
+  let seed = Date.now();
+  for (const d of ['0', '1', '2', '3', '4', '5', '6']) {
+    const item = src[Number(d)] || { title: '', exercises: [] };
+    plan[d] = {
+      title: item.title,
+      exercises: item.exercises.map(text => ({ id: ++seed, text }))
+    };
+  }
+  return plan;
+}
+
 function esc(str) {
   return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
 }
@@ -83,73 +135,132 @@ function diffDateKeys(startKey, targetKey) {
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
 }
 
-// --- SES EFEKTLERİ ---
+// --- SES EFEKTLERİ (Nakit Sayma Makinesi "Tırrrrr" + Onay Sesleri) ---
 let audioCtx = null;
+let noiseBuffer = null;
+
+function ensureAudio() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (!noiseBuffer) {
+    const len = Math.floor(audioCtx.sampleRate * 0.022);
+    noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const ch = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+    }
+  }
+  return audioCtx;
+}
+
 function playSound(kind) {
   if (data && data.settings && data.settings.sound === false) return;
   try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    if (!audioCtx) audioCtx = new Ctx();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const now = audioCtx.currentTime;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
 
-    const tone = (freq, start, dur, vol = 0.08, type = 'sine') => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+    const tone = (freq, start, dur, vol = 0.075, type = 'sine') => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.001, start);
-      gain.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(vol, start + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(ctx.destination);
       osc.start(start);
       osc.stop(start + dur + 0.02);
     };
 
     if (kind === 'coin') {
-      tone(987.77, now, 0.11, 0.075, 'triangle');
-      tone(1318.51, now + 0.075, 0.18, 0.08, 'triangle');
-      tone(1760, now + 0.145, 0.22, 0.055, 'sine');
-    } else if (kind === 'spend') {
-      tone(440, now, 0.09, 0.055, 'sine');
-      tone(330, now + 0.07, 0.14, 0.055, 'sine');
+      tone(987.77, now, 0.1, 0.07, 'triangle');
+      tone(1318.51, now + 0.075, 0.17, 0.075, 'triangle');
     } else if (kind === 'pop') {
-      tone(660, now, 0.08, 0.045, 'sine');
+      tone(660, now, 0.075, 0.045, 'sine');
+    } else if (kind === 'cashIn' || kind === 'cashOut') {
+      // Mekanik nakit sayma makinesi ("tırrrrr") tıklamaları
+      const count = 17;
+      let t = now;
+      for (let i = 0; i < count; i++) {
+        const progress = i / (count - 1);
+        const gap = 0.032 + Math.pow(progress, 2.2) * 0.052;
+
+        // Kağıt para yaprağı çıtırtısı (bandpass gürültü)
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(kind === 'cashIn' ? 2100 + i * 30 : 1750 - i * 25, t);
+        filter.Q.setValueAtTime(2.6, t);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.065 * (1 - progress * 0.25), t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.02);
+        src.connect(filter);
+        filter.connect(ng);
+        ng.connect(ctx.destination);
+        src.start(t);
+
+        // Hafif mekanik dişli tıkı
+        const osc = ctx.createOscillator();
+        const og = ctx.createGain();
+        osc.type = 'triangle';
+        const baseFreq = kind === 'cashIn' ? 880 + i * 16 : 640 - i * 12;
+        osc.frequency.setValueAtTime(baseFreq, t);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.45, t + 0.014);
+        og.gain.setValueAtTime(0.032, t);
+        og.gain.exponentialRampToValueAtTime(0.0005, t + 0.016);
+        osc.connect(og);
+        og.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.02);
+
+        t += gap;
+      }
+
+      // Bitiş tok onay sesi
+      if (kind === 'cashIn') {
+        tone(1174.66, t + 0.02, 0.13, 0.065, 'triangle');
+        tone(1567.98, t + 0.09, 0.2, 0.06, 'sine');
+      } else {
+        tone(420, t + 0.02, 0.12, 0.055, 'triangle');
+      }
     }
   } catch {}
 }
 
-// --- SAKİN SAYI ANİMASYONU ---
+// --- YUMUŞAK SAYI ANİMASYONU ---
 const animState = new WeakMap();
-function animateNumber(el, target, formatFn, forceFromZero = false) {
+function animateNumber(el, target, formatFn, opts = {}) {
   if (!el) return;
+  const { fromZero = false, duration = 700 } = opts;
   const end = round2(target);
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const prev = animState.get(el);
 
   if (prev && prev.raf) cancelAnimationFrame(prev.raf);
 
-  if (reduceMotion || (!forceFromZero && prev === undefined)) {
+  if (reduceMotion || (!fromZero && prev === undefined)) {
     el.textContent = formatFn(end);
     animState.set(el, { val: end, raf: null });
     return;
   }
 
-  const start = forceFromZero ? 0 : (prev ? prev.val : end);
+  const start = fromZero ? 0 : (prev ? prev.val : end);
   if (start === end) {
     el.textContent = formatFn(end);
     return;
   }
 
-  const dur = 680;
   const t0 = performance.now();
   const isWhole = Number.isInteger(end);
 
   const step = (now) => {
-    const p = Math.min(1, (now - t0) / dur);
-    const eased = 1 - Math.pow(1 - p, 4);
+    const p = Math.min(1, (now - t0) / duration);
+    const eased = 1 - Math.pow(1 - p, 3.6);
     const raw = start + (end - start) * eased;
     const displayVal = p < 1 ? (isWhole ? Math.round(raw) : round2(raw)) : end;
     el.textContent = formatFn(displayVal);
@@ -166,6 +277,7 @@ function animateNumber(el, target, formatFn, forceFromZero = false) {
 
 const defaultData = {
   settings: { theme: 'dark', waterGoal: 10, calGoal: 2200, protGoal: 130, currency: '€', sound: true },
+  profile: { age: '', gender: 'male', height: '', weight: '', goal: 'recomp', workoutsPerWeek: 4 },
   monthlyIncome: 0,
   routines: [
     { id: 101, text: 'Sabah yüz yıkama & bakım', time: '09:00', repeat: 'daily' },
@@ -174,6 +286,9 @@ const defaultData = {
   ],
   days: {},
   weight: '',
+  weightHistory: [],
+  favMeals: [],
+  workoutPlan: buildPlanFromPreset('upperlower4'),
   workouts: [],
   projects: [
     {
@@ -214,7 +329,8 @@ function validateData(input) {
   const value = {
     ...structuredClone(defaultData),
     ...input,
-    settings: { ...defaultData.settings, ...input.settings }
+    settings: { ...defaultData.settings, ...input.settings },
+    profile: { ...defaultData.profile, ...(record(input.profile) ? input.profile : {}) }
   };
 
   const cfg = value.settings;
@@ -239,6 +355,22 @@ function validateData(input) {
   }
 
   rows(value.workouts, { text: string, date: string });
+  rows(value.favMeals ??= [], { name: string, cal: number, prot: number });
+
+  if (!Array.isArray(value.weightHistory)) value.weightHistory = [];
+  value.weightHistory = value.weightHistory.filter(w => record(w) && string(w.date) && number(Number(w.weight)));
+
+  if (!record(value.workoutPlan)) value.workoutPlan = makeEmptyWorkoutPlan();
+  for (const d of ['0', '1', '2', '3', '4', '5', '6']) {
+    const slot = value.workoutPlan[d];
+    if (!record(slot)) {
+      value.workoutPlan[d] = { title: '', exercises: [] };
+    } else {
+      slot.title = string(slot.title) ? slot.title : '';
+      slot.exercises = Array.isArray(slot.exercises) ? slot.exercises.filter(e => record(e) && id(e.id) && string(e.text)) : [];
+    }
+  }
+
   rows(value.projects, { name: string, progress: number });
   for (const p of value.projects) {
     p.focusMinutes ??= 0;
@@ -268,6 +400,8 @@ function validateData(input) {
     rows(day.tasks ??= [], { text: string, time, done: x => x == null || typeof x === 'boolean' });
     day.doneRoutines ??= [];
     check(Array.isArray(day.doneRoutines) && day.doneRoutines.every(id));
+    day.doneExercises ??= [];
+    check(Array.isArray(day.doneExercises) && day.doneExercises.every(id));
   }
   return value;
 }
@@ -293,7 +427,8 @@ function loadData() {
         focusMinutes: 0,
         meals: [],
         tasks: [],
-        doneRoutines: []
+        doneRoutines: [],
+        doneExercises: []
       };
       return validateData(migrated);
     }
@@ -313,11 +448,14 @@ let selectedWeekdays = new Set();
 let activeGoalId = null;
 let goalModalMode = 'add';
 let txMode = 'out';
+let fitnessSubTab = 'nutrition';
+let selectedWorkoutDay = new Date().getDay();
 let currentMealImageBase64 = null;
 let lastAiMeal = null;
 let aiHistory = [];
+let budgetAnimPending = false;
 
-// Odak Zamanlayıcı Durumu
+// Odak Zamanlayıcı
 let timerMode = 'pomo';
 let timerRunning = false;
 let timerElapsedSec = 0;
@@ -326,13 +464,19 @@ let timerInterval = null;
 let timerProjectId = data.projects[0] ? data.projects[0].id : null;
 const POMO_SECONDS = 25 * 60;
 
+// Set Arası Dinlenme Sayacı
+let restRemainingSec = 60;
+let restInterval = null;
+let restLastTick = 0;
+
 function getDay(key = selectedDate) {
   if (!data.days[key]) {
-    data.days[key] = { water: 0, calories: 0, protein: 0, focusMinutes: 0, meals: [], tasks: [], doneRoutines: [] };
+    data.days[key] = { water: 0, calories: 0, protein: 0, focusMinutes: 0, meals: [], tasks: [], doneRoutines: [], doneExercises: [] };
   }
   if (!data.days[key].meals) data.days[key].meals = [];
   if (!data.days[key].tasks) data.days[key].tasks = [];
   if (!data.days[key].doneRoutines) data.days[key].doneRoutines = [];
+  if (!data.days[key].doneExercises) data.days[key].doneExercises = [];
   if (typeof data.days[key].focusMinutes !== 'number') data.days[key].focusMinutes = 0;
   return data.days[key];
 }
@@ -393,7 +537,7 @@ function jumpToTab(tabId) {
 
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-// --- ZAMANLI RUTİN MANTIĞI ---
+// --- ZAMANLI RUTİNLER ---
 function isRoutineActiveOn(r, dateKey) {
   const type = r.repeat || 'daily';
   if (type === 'daily') return true;
@@ -454,11 +598,13 @@ function shiftDate(delta) {
   const d = parseDateKey(selectedDate);
   d.setDate(d.getDate() + delta);
   selectedDate = getDateKey(d);
+  selectedWorkoutDay = d.getDay();
   renderAll();
 }
 
 function goToday() {
   selectedDate = getDateKey();
+  selectedWorkoutDay = new Date().getDay();
   renderAll();
 }
 
@@ -514,6 +660,7 @@ function renderCalendar() {
 
 function selectCalendarDay(key) {
   selectedDate = key;
+  selectedWorkoutDay = parseDateKey(key).getDay();
   closeModal('calendarModal');
   renderAll();
 }
@@ -629,7 +776,99 @@ function deleteTask(id) {
   saveData();
 }
 
-// --- SPOR, KİLO & MAKRO ---
+// --- KİŞİSEL PROFİL & AKILLI HEDEF HESAPLAYICI ---
+function computeProfileTargets(age, gender, height, weight, goal, workoutsPerWeek) {
+  const a = Number(age);
+  const h = Number(height);
+  const w = Number(weight);
+  if (!a || !h || !w || a < 12 || h < 120 || w < 35) return null;
+
+  const bmr = 10 * w + 6.25 * h - 5 * a + (gender === 'female' ? -161 : 5);
+  const factors = { 2: 1.375, 3: 1.46, 4: 1.55, 5: 1.65, 6: 1.725 };
+  const tdee = bmr * (factors[Number(workoutsPerWeek)] || 1.55);
+
+  let cal = tdee;
+  if (goal === 'cut') cal = Math.max(1400, tdee - 400);
+  else if (goal === 'recomp') cal = Math.max(1500, tdee - 150);
+  else if (goal === 'bulk') cal = tdee + 250;
+
+  const protPerKg = (goal === 'cut' || goal === 'recomp') ? 1.9 : 1.7;
+  const prot = Math.max(55, Math.min(240, Math.round(w * protPerKg)));
+  const water = Math.max(8, Math.min(18, Math.round((w * 35) / 250)));
+
+  return { cal: Math.round(cal / 10) * 10, prot, water };
+}
+
+function openProfile() {
+  const p = data.profile || {};
+  document.getElementById('profAge').value = p.age || '';
+  document.getElementById('profGender').value = p.gender || 'male';
+  document.getElementById('profHeight').value = p.height || '';
+  document.getElementById('profWeight').value = p.weight || data.weight || '';
+  document.getElementById('profGoal').value = p.goal || 'recomp';
+  document.getElementById('profWorkouts').value = String(p.workoutsPerWeek || 4);
+  updateProfilePreview();
+  document.getElementById('profileModal').classList.add('open');
+}
+
+function updateProfilePreview() {
+  const res = computeProfileTargets(
+    document.getElementById('profAge').value,
+    document.getElementById('profGender').value,
+    document.getElementById('profHeight').value,
+    document.getElementById('profWeight').value,
+    document.getElementById('profGoal').value,
+    document.getElementById('profWorkouts').value
+  );
+  const box = document.getElementById('profPreview');
+  if (!res) {
+    box.innerHTML = 'Yaş, boy ve kilo bilgilerini girince tahmini günlük hedeflerin burada hesaplanır.';
+    return;
+  }
+  box.innerHTML = `Tahmini günlük hedefin: <strong>${res.cal} kcal</strong> · <strong>${res.prot}g protein</strong> · <strong>${res.water} bardak su</strong>`;
+}
+
+function saveProfile(andAskAI = false) {
+  const age = document.getElementById('profAge').value.trim();
+  const gender = document.getElementById('profGender').value;
+  const height = document.getElementById('profHeight').value.trim();
+  const weight = document.getElementById('profWeight').value.trim();
+  const goal = document.getElementById('profGoal').value;
+  const workoutsPerWeek = parseInt(document.getElementById('profWorkouts').value, 10) || 4;
+
+  const res = computeProfileTargets(age, gender, height, weight, goal, workoutsPerWeek);
+  if (!res) return showToast('Yaş, boy ve kilo bilgilerini eksiksiz gir.');
+
+  data.profile = { age: Number(age), gender, height: Number(height), weight: round2(Number(weight)), goal, workoutsPerWeek };
+  data.settings.calGoal = res.cal;
+  data.settings.protGoal = res.prot;
+  data.settings.waterGoal = res.water;
+  data.weight = String(round2(Number(weight)));
+  recordWeightHistory(round2(Number(weight)));
+
+  closeModal('profileModal');
+  playSound('coin');
+  saveData();
+  showToast(`Hedeflerin güncellendi (${res.cal} kcal / ${res.prot}g).`);
+
+  if (andAskAI) {
+    const goalNames = { recomp: 'yağ yakıp kas kazanmak', cut: 'yağ yakmak', bulk: 'kas ve hacim kazanmak', maintain: 'form korumak' };
+    const prompt = `Profilim: ${age} yaş, ${gender === 'female' ? 'kadın' : 'erkek'}, ${height} cm, ${weight} kg. Hedefim ${goalNames[goal] || goal}, haftada ${workoutsPerWeek} gün spor yapıyorum. Günlük hedeflerim ${res.cal} kcal ve ${res.prot}g protein. Bana bu profile uygun kısa bir haftalık antrenman dağılımı ve örnek beslenme düzeni önerir misin?`;
+    jumpToTab('ai');
+    setTimeout(() => quickAsk(prompt, true), 120);
+  }
+}
+
+// --- SPOR & BESLENME (AYRIK 2 PANEL) ---
+function setFitnessSub(sub) {
+  fitnessSubTab = sub === 'workout' ? 'workout' : 'nutrition';
+  document.getElementById('fitSubNutrition').classList.toggle('active', fitnessSubTab === 'nutrition');
+  document.getElementById('fitSubWorkout').classList.toggle('active', fitnessSubTab === 'workout');
+  document.getElementById('fitnessNutritionPanel').hidden = fitnessSubTab !== 'nutrition';
+  document.getElementById('fitnessWorkoutPanel').hidden = fitnessSubTab !== 'workout';
+  renderFitness(getDay());
+}
+
 function addMacro(customName, customCal, customProt) {
   const name = customName !== undefined ? customName : (document.getElementById('manualMealName').value.trim() || 'Öğün');
   const cal = customCal !== undefined ? customCal : (parseInt(document.getElementById('calInput').value, 10) || 0);
@@ -662,13 +901,159 @@ function deleteMeal(id) {
   saveData();
 }
 
-function saveWeight() {
-  const val = document.getElementById('weightInput').value.trim();
-  if (!val) return;
-  data.weight = val;
-  document.getElementById('weightInput').value = '';
+function toggleFavMeal(mealId) {
+  const day = getDay();
+  const m = day.meals.find(x => x.id === mealId);
+  if (!m) return;
+  const existingIdx = data.favMeals.findIndex(f => f.name.toLowerCase() === m.name.toLowerCase() && f.cal === m.cal);
+  if (existingIdx >= 0) {
+    data.favMeals.splice(existingIdx, 1);
+    showToast('Favorilerden çıkarıldı.');
+  } else {
+    data.favMeals.unshift({ id: Date.now(), name: m.name, cal: m.cal, prot: m.prot });
+    if (data.favMeals.length > 12) data.favMeals = data.favMeals.slice(0, 12);
+    playSound('pop');
+    showToast(`"${m.name}" sık yediklerine eklendi!`);
+  }
   saveData();
-  showToast('Kilo güncellendi.');
+}
+
+function addFavMeal(favId) {
+  const f = data.favMeals.find(x => x.id === favId);
+  if (!f) return;
+  addMacro(f.name, f.cal, f.prot);
+}
+
+function deleteFavMeal(favId) {
+  data.favMeals = data.favMeals.filter(x => x.id !== favId);
+  saveData();
+}
+
+// --- HAFTALIK ANTRENMAN PROGRAMI & DİNLENME SAYACI ---
+function selectWorkoutDay(dayNum) {
+  selectedWorkoutDay = Number(dayNum);
+  renderWorkoutPanel(getDay());
+}
+
+function saveWorkoutDayTitle() {
+  const key = String(selectedWorkoutDay);
+  data.workoutPlan[key] ??= { title: '', exercises: [] };
+  data.workoutPlan[key].title = document.getElementById('workoutDayTitle').value.trim();
+  saveData();
+}
+
+function addWorkoutExercise() {
+  const inp = document.getElementById('newExerciseInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  const key = String(selectedWorkoutDay);
+  data.workoutPlan[key] ??= { title: '', exercises: [] };
+  data.workoutPlan[key].exercises.push({ id: Date.now(), text });
+  inp.value = '';
+  playSound('pop');
+  saveData();
+}
+
+function toggleExerciseDone(exId) {
+  const day = getDay();
+  const idx = day.doneExercises.indexOf(exId);
+  if (idx >= 0) day.doneExercises.splice(idx, 1);
+  else {
+    day.doneExercises.push(exId);
+    playSound('pop');
+  }
+  saveData();
+}
+
+function deleteWorkoutExercise(exId) {
+  const key = String(selectedWorkoutDay);
+  if (!data.workoutPlan[key]) return;
+  data.workoutPlan[key].exercises = data.workoutPlan[key].exercises.filter(e => e.id !== exId);
+  saveData();
+}
+
+function completeDayWorkout() {
+  const key = String(selectedWorkoutDay);
+  const slot = data.workoutPlan[key] || { title: '', exercises: [] };
+  const day = getDay();
+  const doneCount = slot.exercises.filter(e => day.doneExercises.includes(e.id)).length;
+  const title = slot.title || `${WEEKDAY_NAMES[selectedWorkoutDay]} Antrenmanı`;
+  const summary = slot.exercises.length > 0 ? `${title} (${doneCount}/${slot.exercises.length} hareket)` : title;
+  const dateStr = parseDateKey(selectedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  data.workouts.unshift({ id: Date.now(), text: summary, date: dateStr });
+  playSound('coin');
+  saveData();
+  showToast('Antrenman geçmişe kaydedildi!');
+}
+
+function openPresetModal() {
+  document.getElementById('presetModal').classList.add('open');
+}
+
+function applyWorkoutPreset(presetKey) {
+  if (!confirm('Haftalık antrenman programın bu şablonla güncellensin mi?')) return;
+  data.workoutPlan = buildPlanFromPreset(presetKey);
+  closeModal('presetModal');
+  playSound('coin');
+  saveData();
+  showToast('Antrenman şablonu uygulandı.');
+}
+
+function updateRestTimerUI() {
+  const el = document.getElementById('restTimerDisplay');
+  if (el) el.textContent = formatClock(restRemainingSec);
+}
+
+function startRestTimer(sec) {
+  clearInterval(restInterval);
+  restRemainingSec = Math.max(10, Number(sec) || 60);
+  restLastTick = Date.now();
+  updateRestTimerUI();
+  playSound('pop');
+  restInterval = setInterval(() => {
+    const now = Date.now();
+    const delta = Math.floor((now - restLastTick) / 1000);
+    if (delta <= 0) return;
+    restLastTick += delta * 1000;
+    restRemainingSec = Math.max(0, restRemainingSec - delta);
+    updateRestTimerUI();
+    if (restRemainingSec <= 0) {
+      clearInterval(restInterval);
+      restInterval = null;
+      playSound('coin');
+      showToast('Dinlenme bitti, sıradaki sete geç!');
+    }
+  }, 300);
+}
+
+function stopRestTimer() {
+  clearInterval(restInterval);
+  restInterval = null;
+  restRemainingSec = 60;
+  updateRestTimerUI();
+}
+
+// --- KİLO GEÇMİŞİ & ANTRENMAN KAYDI ---
+function recordWeightHistory(numWeight) {
+  const key = selectedDate;
+  const idx = data.weightHistory.findIndex(w => w.date === key);
+  if (idx >= 0) data.weightHistory[idx].weight = numWeight;
+  else data.weightHistory.push({ date: key, weight: numWeight });
+  data.weightHistory.sort((a, b) => a.date.localeCompare(b.date));
+  if (data.weightHistory.length > 30) data.weightHistory = data.weightHistory.slice(-30);
+}
+
+function saveWeight() {
+  const raw = parseFloat(document.getElementById('weightInput').value);
+  if (!Number.isFinite(raw) || raw < 25 || raw > 260) return showToast('Geçerli bir kilo değeri gir.');
+  const val = round2(raw);
+  data.weight = String(val);
+  data.profile.weight = val;
+  recordWeightHistory(val);
+  document.getElementById('weightInput').value = '';
+  playSound('pop');
+  saveData();
+  showToast(`Kilo kaydedildi: ${val} kg`);
 }
 
 function addWorkout() {
@@ -768,8 +1153,8 @@ async function analyzeMeal() {
       </div>
       <button class="btn btn-green btn-sm" data-click="confirmAiMeal">Onayla ve Günüme Ekle</button>
     `;
-    animateNumber(document.getElementById('aiMealCalAnim'), json.calories, v => `${Math.round(v)} kcal`, true);
-    animateNumber(document.getElementById('aiMealProtAnim'), json.protein, v => `${Math.round(v)}g protein`, true);
+    animateNumber(document.getElementById('aiMealCalAnim'), json.calories, v => `${Math.round(v)} kcal`, { fromZero: true, duration: 850 });
+    animateNumber(document.getElementById('aiMealProtAnim'), json.protein, v => `${Math.round(v)}g protein`, { fromZero: true, duration: 850 });
     playSound('pop');
   } catch (err) {
     box.innerHTML = `<span style="font-size:12.5px; color:var(--coral);">${esc(err.name === 'TimeoutError' ? 'Yanıt gecikti, tekrar dene.' : err.message)}</span>`;
@@ -805,8 +1190,9 @@ function updateTimerUI() {
   const startBtn = document.getElementById('timerStartBtn');
   if (startBtn) startBtn.textContent = timerRunning ? 'Duraklat' : (timerElapsedSec > 0 ? 'Devam Et' : 'Başlat');
 
+  // Yumuşak kayarak açılan Kaydet butonu
   const finishBtn = document.getElementById('timerFinishBtn');
-  if (finishBtn) finishBtn.hidden = timerElapsedSec === 0;
+  if (finishBtn) finishBtn.classList.toggle('visible', timerElapsedSec > 0);
 
   document.getElementById('timerModePomo')?.classList.toggle('active', timerMode === 'pomo');
   document.getElementById('timerModeFree')?.classList.toggle('active', timerMode === 'free');
@@ -858,6 +1244,7 @@ function toggleFocusTimer() {
 }
 
 function finishFocusTimer(autoComplete = false) {
+  if (!autoComplete && timerElapsedSec === 0) return;
   const mins = autoComplete ? 25 : Math.max(1, Math.round(timerElapsedSec / 60));
   timerRunning = false;
   clearInterval(timerInterval);
@@ -981,7 +1368,8 @@ function saveMonthlyIncome() {
   if (!Number.isFinite(val) || val < 0) return showToast('Geçerli bir tutar gir.');
   data.monthlyIncome = round2(val);
   closeModal('incomeModal');
-  playSound('coin');
+  budgetAnimPending = true;
+  playSound('cashIn');
   saveData();
   showToast('Aylık gelir güncellendi.');
 }
@@ -1028,6 +1416,7 @@ function confirmAddMoney() {
   const dateStr = parseDateKey(selectedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
   const monthKey = selectedDate.slice(0, 7);
 
+  budgetAnimPending = true;
   if (mode === 'add') {
     g.saved = round2(g.saved + amount);
     if (linkCash) {
@@ -1041,7 +1430,7 @@ function confirmAddMoney() {
         month: monthKey
       });
     }
-    playSound('coin');
+    playSound('cashIn');
     showToast(`${g.name} hedefine +${fmtNum(amount)} ${data.settings.currency} eklendi!`);
   } else {
     const deducted = round2(Math.min(g.saved, amount));
@@ -1058,7 +1447,7 @@ function confirmAddMoney() {
         month: monthKey
       });
     }
-    playSound('spend');
+    playSound('cashOut');
     showToast(`${g.name} hedefinden -${fmtNum(deducted)} ${data.settings.currency} çıkarıldı.`);
   }
 
@@ -1090,12 +1479,14 @@ function addTx() {
   });
   document.getElementById('txTitle').value = '';
   document.getElementById('txAmount').value = '';
-  playSound(txMode === 'in' ? 'coin' : 'spend');
+  budgetAnimPending = true;
+  playSound(txMode === 'in' ? 'cashIn' : 'cashOut');
   saveData();
   showToast(txMode === 'in' ? `+${fmtNum(amount)} ${data.settings.currency} gelir eklendi.` : `-${fmtNum(amount)} ${data.settings.currency} harcama düşüldü.`);
 }
 
 function deleteTx(id) {
+  budgetAnimPending = true;
   data.transactions = data.transactions.filter(x => x.id !== id);
   saveData();
 }
@@ -1266,10 +1657,9 @@ let previousTasks = null;
 
 function renderToday(day, cur) {
   const score = calcDayScore(selectedDate);
-  animateNumber(document.getElementById('dailyPercent'), score, v => `${Math.round(v)}%`);
+  animateNumber(document.getElementById('dailyPercent'), score, v => `${Math.round(v)}%`, { duration: 650 });
   document.getElementById('dailyProgressBar').style.width = score + '%';
 
-  // Günlük Kokpit Kutuları
   const remCal = data.settings.calGoal - day.calories;
   const calEl = document.getElementById('cockpitCal');
   calEl.textContent = remCal >= 0 ? `${remCal} kcal` : `+${Math.abs(remCal)} kcal`;
@@ -1285,7 +1675,6 @@ function renderToday(day, cur) {
   document.getElementById('cockpitFocus').textContent = fmtMinutes(day.focusMinutes || 0);
   document.getElementById('cockpitProjects').textContent = `${data.projects.length} aktif proje`;
 
-  // 7 Günlük Mini Grafik
   const weekBars = document.getElementById('weekBars');
   let barsHtml = '';
   for (let i = 6; i >= 0; i--) {
@@ -1306,17 +1695,14 @@ function renderToday(day, cur) {
   }
   weekBars.innerHTML = barsHtml;
 
-  // Su
   document.getElementById('waterVal').textContent = day.water;
   document.getElementById('waterGoalVal').textContent = data.settings.waterGoal;
   document.getElementById('waterGoalLabel').textContent = data.settings.waterGoal;
   document.getElementById('waterBar').style.width = Math.min(100, (day.water / data.settings.waterGoal) * 100) + '%';
 
-  // Kalanları Yarına Taşı butonu
   const hasPending = day.tasks.some(t => !t.done);
   document.getElementById('carryOverBtn').hidden = !hasPending;
 
-  // Aktif Rutinler + Günlük Görevler
   const taskList = document.getElementById('taskList');
   const activeRoutines = getActiveRoutines(selectedDate);
   const routineHtml = activeRoutines.map(r => {
@@ -1363,23 +1749,103 @@ function renderToday(day, cur) {
 }
 
 function renderFitness(day) {
-  document.getElementById('macroGoalLabel').textContent = `${data.settings.calGoal} kcal / ${data.settings.protGoal}g`;
-  animateNumber(document.getElementById('calVal'), day.calories, v => String(Math.round(v)));
-  animateNumber(document.getElementById('protVal'), day.protein, v => String(Math.round(v)));
-  document.getElementById('calBar').style.width = Math.min(100, (day.calories / data.settings.calGoal) * 100) + '%';
-  document.getElementById('protBar').style.width = Math.min(100, (day.protein / data.settings.protGoal) * 100) + '%';
-  document.getElementById('weightDisplay').textContent = data.weight ? `${data.weight} kg` : '-- kg';
+  document.getElementById('fitSubNutrition').classList.toggle('active', fitnessSubTab === 'nutrition');
+  document.getElementById('fitSubWorkout').classList.toggle('active', fitnessSubTab === 'workout');
+  document.getElementById('fitnessNutritionPanel').hidden = fitnessSubTab !== 'nutrition';
+  document.getElementById('fitnessWorkoutPanel').hidden = fitnessSubTab !== 'workout';
 
-  const mealList = document.getElementById('mealList');
-  mealList.innerHTML = day.meals.length === 0 ? '' : day.meals.map(m => `
-    <div class="list-item" style="padding:7px 0;">
-      <div style="font-size:13px;">
-        <strong>${esc(m.name)}</strong>
-        <span style="color:var(--muted); margin-left:6px;">${m.cal} kcal · ${m.prot}g</span>
-      </div>
-      <button type="button" class="mini-icon-btn danger" aria-label="Öğünü sil" data-click="deleteMeal" data-id="${m.id}">${ICONS.x}</button>
-    </div>
-  `).join('');
+  if (fitnessSubTab === 'nutrition') {
+    document.getElementById('macroGoalLabel').textContent = `${data.settings.calGoal} kcal / ${data.settings.protGoal}g`;
+    animateNumber(document.getElementById('calVal'), day.calories, v => String(Math.round(v)), { duration: 750 });
+    animateNumber(document.getElementById('protVal'), day.protein, v => String(Math.round(v)), { duration: 750 });
+    document.getElementById('calBar').style.width = Math.min(100, (day.calories / data.settings.calGoal) * 100) + '%';
+    document.getElementById('protBar').style.width = Math.min(100, (day.protein / data.settings.protGoal) * 100) + '%';
+
+    const mealList = document.getElementById('mealList');
+    mealList.innerHTML = day.meals.length === 0 ? '' : day.meals.map(m => {
+      const isFav = data.favMeals.some(f => f.name.toLowerCase() === m.name.toLowerCase() && f.cal === m.cal);
+      return `
+        <div class="list-item" style="padding:7px 0;">
+          <div style="font-size:13px; min-width:0;">
+            <strong>${esc(m.name)}</strong>
+            <span style="color:var(--muted); margin-left:6px;">${m.cal} kcal · ${m.prot}g</span>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="mini-icon-btn ${isFav ? 'starred' : ''}" title="Sık yediklerime ekle" aria-label="Favori" data-click="toggleFavMeal" data-id="${m.id}">${isFav ? ICONS.starFill : ICONS.star}</button>
+            <button type="button" class="mini-icon-btn danger" aria-label="Öğünü sil" data-click="deleteMeal" data-id="${m.id}">${ICONS.x}</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const favCard = document.getElementById('favMealsCard');
+    if (data.favMeals.length === 0) {
+      favCard.hidden = true;
+    } else {
+      favCard.hidden = false;
+      document.getElementById('favMealList').innerHTML = data.favMeals.map(f => `
+        <div class="fav-chip">
+          <button type="button" class="fav-chip-add" data-click="addFavMeal" data-id="${f.id}">+ ${esc(f.name)} <span>${f.cal} kcal · ${f.prot}g</span></button>
+          <button type="button" class="fav-chip-rm" aria-label="Favoriden çıkar" data-click="deleteFavMeal" data-id="${f.id}">${ICONS.x}</button>
+        </div>
+      `).join('');
+    }
+  } else {
+    renderWorkoutPanel(day);
+  }
+}
+
+function renderWorkoutPanel(day) {
+  document.querySelectorAll('#workoutDayTabs .day-chip').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.day) === selectedWorkoutDay);
+  });
+
+  const key = String(selectedWorkoutDay);
+  const slot = data.workoutPlan[key] || { title: '', exercises: [] };
+  const titleInp = document.getElementById('workoutDayTitle');
+  if (document.activeElement !== titleInp) titleInp.value = slot.title || '';
+
+  const exList = document.getElementById('workoutExerciseList');
+  exList.innerHTML = slot.exercises.length === 0
+    ? '<div class="empty-msg">Bu gün için hareket eklenmedi (dinlenme günü olabilir).</div>'
+    : slot.exercises.map(ex => {
+      const done = day.doneExercises.includes(ex.id);
+      return `
+        <div class="list-item">
+          <label class="task-main ${done ? 'done' : ''}">
+            <input type="checkbox" ${done ? 'checked' : ''} data-change="toggleExerciseDone" data-id="${ex.id}">
+            <span class="task-text">${esc(ex.text)}</span>
+          </label>
+          <button type="button" class="mini-icon-btn danger" aria-label="Hareketi sil" data-click="deleteWorkoutExercise" data-id="${ex.id}">${ICONS.x}</button>
+        </div>
+      `;
+    }).join('');
+
+  updateRestTimerUI();
+
+  document.getElementById('weightDisplay').textContent = data.weight ? `${data.weight} kg` : '-- kg';
+  const chart = document.getElementById('weightChart');
+  const recent = data.weightHistory.slice(-7);
+  if (recent.length === 0) {
+    chart.style.display = 'none';
+  } else {
+    chart.style.display = 'grid';
+    const vals = recent.map(r => Number(r.weight));
+    const min = Math.min(...vals);
+    const max = Math.max(...vals);
+    const span = Math.max(1, max - min);
+    chart.innerHTML = recent.map(r => {
+      const pct = max === min ? 65 : Math.round(25 + ((Number(r.weight) - min) / span) * 70);
+      const shortDate = parseDateKey(r.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'numeric' });
+      return `
+        <div class="weight-col">
+          <span class="weight-val">${r.weight}</span>
+          <div class="weight-bar-wrap"><div class="weight-bar" style="height:${pct}%;"></div></div>
+          <span class="weight-date">${shortDate}</span>
+        </div>
+      `;
+    }).join('');
+  }
 
   const workoutList = document.getElementById('workoutList');
   workoutList.innerHTML = data.workouts.length === 0 ? '<div class="empty-msg">Henüz antrenman kaydı yok.</div>' : data.workouts.map(w => `
@@ -1459,12 +1925,15 @@ function renderBudget(cur) {
   const { monthTxs, baseIncome, totalIn, monthOut, remaining } = calcMonthBudget(monthKey);
   const totalSaved = round2(data.goals.reduce((sum, g) => sum + g.saved, 0));
 
+  const dur = budgetAnimPending ? 1100 : 650;
+  budgetAnimPending = false;
+
   const remEl = document.getElementById('remainingBudget');
   remEl.classList.toggle('negative', remaining < 0);
-  animateNumber(remEl, remaining, v => `${fmtNum(v)} ${cur}`);
-  animateNumber(document.getElementById('monthlyIncomeVal'), baseIncome, v => `${fmtNum(v)} ${cur}`);
-  animateNumber(document.getElementById('monthSpentVal'), monthOut, v => `${fmtNum(v)} ${cur}`);
-  animateNumber(document.getElementById('totalSaved'), totalSaved, v => `${fmtNum(v)} ${cur}`);
+  animateNumber(remEl, remaining, v => `${fmtNum(v)} ${cur}`, { duration: dur });
+  animateNumber(document.getElementById('monthlyIncomeVal'), baseIncome, v => `${fmtNum(v)} ${cur}`, { duration: dur });
+  animateNumber(document.getElementById('monthSpentVal'), monthOut, v => `${fmtNum(v)} ${cur}`, { duration: dur });
+  animateNumber(document.getElementById('totalSaved'), totalSaved, v => `${fmtNum(v)} ${cur}`, { duration: dur });
 
   const spendPct = totalIn > 0 ? Math.min(100, Math.round((monthOut / totalIn) * 100)) : (monthOut > 0 ? 100 : 0);
   const spendBar = document.getElementById('budgetSpendBar');
@@ -1553,10 +2022,33 @@ const controls = {
   toggleWeekday: el => toggleWeekday(el),
   carryOverTasks: () => carryOverTasks(),
   addTask: () => addTask(),
+  openProfile: () => openProfile(),
+  openProfileFromSettings: () => { closeModal('settingsModal'); openProfile(); },
+  profileBackdrop: (el, event) => { if (event.target === el) closeModal('profileModal'); },
+  closeProfile: () => closeModal('profileModal'),
+  updateProfilePreview: () => updateProfilePreview(),
+  saveProfile: () => saveProfile(false),
+  saveProfileAndAskAI: () => saveProfile(true),
+  setFitnessSub: el => setFitnessSub(el.dataset.sub),
   handleMealPhoto: (el, event) => handleMealPhoto(event),
   clearMealPhoto: () => clearMealPhoto(),
   analyzeMeal: () => analyzeMeal(),
   addMacro: () => addMacro(),
+  toggleFavMeal: el => toggleFavMeal(Number(el.dataset.id)),
+  addFavMeal: el => addFavMeal(Number(el.dataset.id)),
+  deleteFavMeal: el => deleteFavMeal(Number(el.dataset.id)),
+  openPresetModal: () => openPresetModal(),
+  presetBackdrop: (el, event) => { if (event.target === el) closeModal('presetModal'); },
+  closePreset: () => closeModal('presetModal'),
+  applyWorkoutPreset: el => applyWorkoutPreset(el.dataset.preset),
+  selectWorkoutDay: el => selectWorkoutDay(Number(el.dataset.day)),
+  saveWorkoutDayTitle: () => saveWorkoutDayTitle(),
+  addWorkoutExercise: () => addWorkoutExercise(),
+  toggleExerciseDone: el => toggleExerciseDone(Number(el.dataset.id)),
+  deleteWorkoutExercise: el => deleteWorkoutExercise(Number(el.dataset.id)),
+  completeDayWorkout: () => completeDayWorkout(),
+  startRestTimer: el => startRestTimer(Number(el.dataset.sec)),
+  stopRestTimer: () => stopRestTimer(),
   saveWeight: () => saveWeight(),
   addWorkout: () => addWorkout(),
   setTimerMode: el => setTimerMode(el.dataset.mode),
@@ -1613,7 +2105,7 @@ const controls = {
   selectDay: el => selectCalendarDay(el.dataset.day)
 };
 
-for (const type of ['click', 'change', 'keydown']) {
+for (const type of ['click', 'change', 'input', 'keydown']) {
   document.addEventListener(type, event => {
     if (type === 'keydown' && (event.key !== 'Enter' || event.isComposing)) return;
     const el = event.target.closest('[data-' + type + ']');
