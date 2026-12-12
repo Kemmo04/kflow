@@ -4,10 +4,12 @@ const V1_KEY = 'kflow_data_v1';
 const ICONS = {
   repeat: '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
   clock: '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-  bell: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M15 8h6"/><path d="M18 5v6"/><path d="M20.002 14.464a9 9 0 0 0 .738.863A1 1 0 0 1 20 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 8.75-5.332"/></svg>',
   trash: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
   x: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
 };
+
+const WEEKDAY_NAMES = ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'];
+const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 const EXPENSE_CATS = [
   'Fatura (Elektrik/Su/İnt)',
@@ -55,6 +57,14 @@ function fmtNum(n) {
   return round2(n).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 }
 
+function fmtMinutes(mins) {
+  const m = Math.max(0, Math.round(Number(mins) || 0));
+  if (m < 60) return `${m} dk`;
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  return rem ? `${h} sa ${rem} dk` : `${h} sa`;
+}
+
 function getDateKey(d = new Date()) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -67,7 +77,13 @@ function parseDateKey(key) {
   return new Date(y, m - 1, d);
 }
 
-// --- SES EFEKTLERİ (Web Audio API - harici dosya yok) ---
+function diffDateKeys(startKey, targetKey) {
+  const [y1, m1, d1] = startKey.split('-').map(Number);
+  const [y2, m2, d2] = targetKey.split('-').map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+}
+
+// --- SES EFEKTLERİ ---
 let audioCtx = null;
 function playSound(kind) {
   if (data && data.settings && data.settings.sound === false) return;
@@ -78,7 +94,7 @@ function playSound(kind) {
     if (audioCtx.state === 'suspended') audioCtx.resume();
     const now = audioCtx.currentTime;
 
-    const tone = (freq, start, dur, vol = 0.09, type = 'sine') => {
+    const tone = (freq, start, dur, vol = 0.08, type = 'sine') => {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = type;
@@ -93,19 +109,19 @@ function playSound(kind) {
     };
 
     if (kind === 'coin') {
-      tone(987.77, now, 0.11, 0.08, 'triangle');
-      tone(1318.51, now + 0.075, 0.18, 0.09, 'triangle');
-      tone(1760, now + 0.145, 0.22, 0.06, 'sine');
+      tone(987.77, now, 0.11, 0.075, 'triangle');
+      tone(1318.51, now + 0.075, 0.18, 0.08, 'triangle');
+      tone(1760, now + 0.145, 0.22, 0.055, 'sine');
     } else if (kind === 'spend') {
-      tone(440, now, 0.09, 0.06, 'sine');
-      tone(330, now + 0.07, 0.14, 0.06, 'sine');
+      tone(440, now, 0.09, 0.055, 'sine');
+      tone(330, now + 0.07, 0.14, 0.055, 'sine');
     } else if (kind === 'pop') {
-      tone(660, now, 0.08, 0.05, 'sine');
+      tone(660, now, 0.08, 0.045, 'sine');
     }
   } catch {}
 }
 
-// --- SAYI ANİMASYONU ---
+// --- SAKİN SAYI ANİMASYONU ---
 const animState = new WeakMap();
 function animateNumber(el, target, formatFn, forceFromZero = false) {
   if (!el) return;
@@ -127,20 +143,19 @@ function animateNumber(el, target, formatFn, forceFromZero = false) {
     return;
   }
 
-  const dur = 420;
+  const dur = 680;
   const t0 = performance.now();
-  el.classList.remove('num-pop');
-  void el.offsetWidth;
-  el.classList.add('num-pop');
+  const isWhole = Number.isInteger(end);
 
   const step = (now) => {
     const p = Math.min(1, (now - t0) / dur);
-    const eased = 1 - Math.pow(1 - p, 3);
-    const cur = start + (end - start) * eased;
-    el.textContent = formatFn(p < 1 ? cur : end);
+    const eased = 1 - Math.pow(1 - p, 4);
+    const raw = start + (end - start) * eased;
+    const displayVal = p < 1 ? (isWhole ? Math.round(raw) : round2(raw)) : end;
+    el.textContent = formatFn(displayVal);
     if (p < 1) {
       const raf = requestAnimationFrame(step);
-      animState.set(el, { val: cur, raf });
+      animState.set(el, { val: raw, raf });
     } else {
       animState.set(el, { val: end, raf: null });
     }
@@ -153,14 +168,25 @@ const defaultData = {
   settings: { theme: 'dark', waterGoal: 10, calGoal: 2200, protGoal: 130, currency: '€', sound: true },
   monthlyIncome: 0,
   routines: [
-    { id: 101, text: 'Sabah yüz yıkama & bakım', time: '09:00' },
-    { id: 102, text: 'İngilizce pratiği', time: '' },
-    { id: 103, text: 'Akşam bakım rutini', time: '22:00' }
+    { id: 101, text: 'Sabah yüz yıkama & bakım', time: '09:00', repeat: 'daily' },
+    { id: 102, text: 'İngilizce pratiği', time: '', repeat: 'daily' },
+    { id: 103, text: 'Akşam bakım rutini', time: '22:00', repeat: 'daily' }
   ],
   days: {},
   weight: '',
   workouts: [],
-  projects: [{ id: 1, name: 'İngilizce Gelişim', progress: 30 }],
+  projects: [
+    {
+      id: 1,
+      name: 'İngilizce Gelişim',
+      progress: 0,
+      focusMinutes: 0,
+      steps: [
+        { id: 11, text: 'Günlük 20 dk okuma', done: false },
+        { id: 12, text: 'Yeni kelimeleri not et', done: false }
+      ]
+    }
+  ],
   goals: [{ id: 1, name: 'Hedef Birikim', saved: 0, target: 500 }],
   transactions: []
 };
@@ -196,9 +222,31 @@ function validateData(input) {
   check(typeof cfg.sound === 'boolean');
   check(number(value.monthlyIncome) && value.monthlyIncome >= 0);
   for (const key of ['waterGoal', 'calGoal', 'protGoal']) check(number(cfg[key]) && cfg[key] > 0);
+
   rows(value.routines, { text: string, time });
+  for (const r of value.routines) {
+    r.repeat ??= 'daily';
+    check(['daily', 'interval', 'weekly'].includes(r.repeat));
+    if (r.repeat === 'interval') {
+      r.interval = Math.max(2, Math.round(Number(r.interval) || 2));
+      r.startDate ??= getDateKey();
+      check(/^\d{4}-\d\d-\d\d$/.test(r.startDate));
+    }
+    if (r.repeat === 'weekly') {
+      r.days ??= [];
+      check(Array.isArray(r.days) && r.days.every(d => Number.isInteger(d) && d >= 0 && d <= 6));
+    }
+  }
+
   rows(value.workouts, { text: string, date: string });
   rows(value.projects, { name: string, progress: number });
+  for (const p of value.projects) {
+    p.focusMinutes ??= 0;
+    check(number(p.focusMinutes) && p.focusMinutes >= 0);
+    p.steps ??= [];
+    rows(p.steps, { text: string, done: x => typeof x === 'boolean' });
+  }
+
   rows(value.goals, { name: string, saved: number, target: x => number(x) && x > 0 });
   rows(value.transactions, {
     title: string,
@@ -212,9 +260,9 @@ function validateData(input) {
 
   for (const [key, day] of Object.entries(value.days)) {
     check(/^\d{4}-\d\d-\d\d$/.test(key) && record(day) && getDateKey(parseDateKey(key)) === key);
-    for (const numKey of ['water', 'calories', 'protein']) {
+    for (const numKey of ['water', 'calories', 'protein', 'focusMinutes']) {
       day[numKey] ??= 0;
-      check(number(day[numKey]));
+      check(number(day[numKey]) && day[numKey] >= 0);
     }
     rows(day.meals ??= [], { name: string, cal: number, prot: number });
     rows(day.tasks ??= [], { text: string, time, done: x => x == null || typeof x === 'boolean' });
@@ -242,6 +290,7 @@ function loadData() {
         water: v1.water || 0,
         calories: v1.calories || 0,
         protein: v1.protein || 0,
+        focusMinutes: 0,
         meals: [],
         tasks: [],
         doneRoutines: []
@@ -260,7 +309,7 @@ function loadData() {
 let data = loadData();
 let selectedDate = getDateKey();
 let calViewDate = new Date();
-let isRoutineMode = false;
+let selectedWeekdays = new Set();
 let activeGoalId = null;
 let goalModalMode = 'add';
 let txMode = 'out';
@@ -268,13 +317,23 @@ let currentMealImageBase64 = null;
 let lastAiMeal = null;
 let aiHistory = [];
 
+// Odak Zamanlayıcı Durumu
+let timerMode = 'pomo';
+let timerRunning = false;
+let timerElapsedSec = 0;
+let timerLastTick = 0;
+let timerInterval = null;
+let timerProjectId = data.projects[0] ? data.projects[0].id : null;
+const POMO_SECONDS = 25 * 60;
+
 function getDay(key = selectedDate) {
   if (!data.days[key]) {
-    data.days[key] = { water: 0, calories: 0, protein: 0, meals: [], tasks: [], doneRoutines: [] };
+    data.days[key] = { water: 0, calories: 0, protein: 0, focusMinutes: 0, meals: [], tasks: [], doneRoutines: [] };
   }
   if (!data.days[key].meals) data.days[key].meals = [];
   if (!data.days[key].tasks) data.days[key].tasks = [];
   if (!data.days[key].doneRoutines) data.days[key].doneRoutines = [];
+  if (typeof data.days[key].focusMinutes !== 'number') data.days[key].focusMinutes = 0;
   return data.days[key];
 }
 
@@ -321,13 +380,74 @@ function openTab(tabId, btn) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.getElementById(tabId).classList.add('active');
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
   document.querySelector('.app').classList.toggle('ai-mode', tabId === 'ai');
   if (tabId !== 'ai') window.scrollTo(0, 0);
   renderAll();
 }
 
+function jumpToTab(tabId) {
+  const btn = document.querySelector(`.nav-btn[data-tab="${tabId}"]`);
+  openTab(tabId, btn);
+}
+
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// --- ZAMANLI RUTİN MANTIĞI ---
+function isRoutineActiveOn(r, dateKey) {
+  const type = r.repeat || 'daily';
+  if (type === 'daily') return true;
+  if (type === 'interval') {
+    const step = Math.max(2, Number(r.interval) || 2);
+    const start = r.startDate || dateKey;
+    const diff = diffDateKeys(start, dateKey);
+    return diff >= 0 && diff % step === 0;
+  }
+  if (type === 'weekly') {
+    const days = Array.isArray(r.days) ? r.days : [];
+    return days.includes(parseDateKey(dateKey).getDay());
+  }
+  return true;
+}
+
+function getActiveRoutines(dateKey = selectedDate) {
+  return data.routines.filter(r => isRoutineActiveOn(r, dateKey));
+}
+
+function getRoutineBadgeText(r) {
+  const type = r.repeat || 'daily';
+  if (type === 'interval') return `Her ${r.interval || 2} günde bir`;
+  if (type === 'weekly') {
+    const sorted = WEEKDAY_ORDER.filter(d => (r.days || []).includes(d));
+    return sorted.map(d => WEEKDAY_NAMES[d]).join(', ') || 'Haftalık';
+  }
+  return 'Her gün';
+}
+
+function changeRepeatType() {
+  const type = document.getElementById('taskRepeatType').value;
+  document.getElementById('repeatIntervalRow').hidden = type !== 'interval';
+  document.getElementById('repeatWeekdaysRow').hidden = type !== 'weekly';
+}
+
+function toggleWeekday(btn) {
+  const dayNum = Number(btn.dataset.day);
+  if (selectedWeekdays.has(dayNum)) {
+    selectedWeekdays.delete(dayNum);
+    btn.classList.remove('active');
+  } else {
+    selectedWeekdays.add(dayNum);
+    btn.classList.add('active');
+  }
+}
+
+function resetRepeatUI() {
+  document.getElementById('taskRepeatType').value = 'once';
+  document.getElementById('repeatIntervalDays').value = '4';
+  selectedWeekdays.clear();
+  document.querySelectorAll('#repeatWeekdaysRow .day-chip').forEach(b => b.classList.remove('active'));
+  changeRepeatType();
+}
 
 // --- TARİH & TAKVİM ---
 function shiftDate(delta) {
@@ -356,8 +476,9 @@ function shiftCalMonth(delta) {
 function calcDayScore(key) {
   const day = data.days[key];
   if (!day) return 0;
-  const totalItems = data.routines.length + (day.tasks ? day.tasks.length : 0);
-  const doneItems = (day.doneRoutines ? day.doneRoutines.filter(id => data.routines.some(r => r.id === id)).length : 0)
+  const activeRoutines = getActiveRoutines(key);
+  const totalItems = activeRoutines.length + (day.tasks ? day.tasks.length : 0);
+  const doneItems = (day.doneRoutines ? day.doneRoutines.filter(id => activeRoutines.some(r => r.id === id)).length : 0)
     + (day.tasks ? day.tasks.filter(t => t.done).length : 0);
   const taskRatio = totalItems > 0 ? doneItems / totalItems : 0;
   const waterGoal = Math.max(1, data.settings.waterGoal || 10);
@@ -428,27 +549,51 @@ function changeWater(delta) {
   }
 }
 
-// --- GÖREVLER & RUTİNLER ---
-function toggleRoutineMode() {
-  isRoutineMode = !isRoutineMode;
-  document.getElementById('routineToggle').classList.toggle('active', isRoutineMode);
-}
-
+// --- GÖREVLER & ZAMANLI RUTİNLER ---
 function addTask() {
   const inp = document.getElementById('newTaskInput');
   const timeInp = document.getElementById('newTaskTime');
+  const repeat = document.getElementById('taskRepeatType').value;
   const text = inp.value.trim();
   if (!text) return;
-  if (isRoutineMode) {
-    data.routines.push({ id: Date.now(), text, time: timeInp.value || '' });
-    showToast('Her gün tekrarlanan rutin eklendi.');
-  } else {
+
+  if (repeat === 'once') {
     const day = getDay();
     day.tasks.push({ id: Date.now(), text, time: timeInp.value || '', done: false });
+  } else if (repeat === 'daily') {
+    data.routines.push({ id: Date.now(), text, time: timeInp.value || '', repeat: 'daily' });
+    showToast('Her gün tekrarlanan rutin eklendi.');
+  } else if (repeat === 'interval') {
+    const interval = Math.max(2, Math.min(90, parseInt(document.getElementById('repeatIntervalDays').value, 10) || 4));
+    data.routines.push({ id: Date.now(), text, time: timeInp.value || '', repeat: 'interval', interval, startDate: selectedDate });
+    showToast(`Her ${interval} günde bir çıkacak rutin eklendi.`);
+  } else if (repeat === 'weekly') {
+    if (selectedWeekdays.size === 0) return showToast('En az bir gün seç (Örn: Ça, Pz).');
+    data.routines.push({ id: Date.now(), text, time: timeInp.value || '', repeat: 'weekly', days: [...selectedWeekdays] });
+    showToast('Seçili günler için rutin eklendi.');
   }
+
   inp.value = '';
   timeInp.value = '';
+  resetRepeatUI();
   saveData();
+}
+
+function carryOverTasks() {
+  const day = getDay();
+  const pending = day.tasks.filter(t => !t.done);
+  if (pending.length === 0) return;
+  const nextObj = parseDateKey(selectedDate);
+  nextObj.setDate(nextObj.getDate() + 1);
+  const nextDay = getDay(getDateKey(nextObj));
+  let offset = 0;
+  for (const t of pending) {
+    nextDay.tasks.push({ id: Date.now() + (++offset), text: t.text, time: t.time || '', done: false });
+  }
+  day.tasks = day.tasks.filter(t => t.done);
+  playSound('pop');
+  saveData();
+  showToast(`${pending.length} görev sonraki güne taşındı.`);
 }
 
 function toggleRoutineDone(id) {
@@ -463,7 +608,7 @@ function toggleRoutineDone(id) {
 }
 
 function deleteRoutine(id) {
-  if (!confirm('Bu sabit rutin tüm günlerden kaldırılsın mı?')) return;
+  if (!confirm('Bu zamanlı rutin tüm günlerden kaldırılsın mı?')) return;
   data.routines = data.routines.filter(r => r.id !== id);
   saveData();
 }
@@ -482,44 +627,6 @@ function deleteTask(id) {
   const day = getDay();
   day.tasks = day.tasks.filter(x => x.id !== id);
   saveData();
-}
-
-function exportAlarmICS(title, timeStr, isRoutine) {
-  const cleanDate = selectedDate.replace(/-/g, '');
-  const t = timeStr && timeStr.includes(':') ? timeStr.replace(':', '') + '00' : '090000';
-  const safeTitle = String(title).replace(/\\/g, '\\\\').replace(/\r\n|[\r\n]/g, '\\n').replace(/[,;]/g, ch => '\\' + ch);
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const uid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
-  const ics = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//KFlow//TR',
-    'BEGIN:VEVENT',
-    `UID:${uid}@kflow`,
-    `DTSTAMP:${stamp}`,
-    `SUMMARY:KFlow - ${safeTitle}`,
-    `DTSTART:${cleanDate}T${t}`,
-    'DURATION:PT1H',
-    isRoutine ? 'RRULE:FREQ=DAILY' : '',
-    'BEGIN:VALARM',
-    'TRIGGER:-PT0M',
-    'ACTION:DISPLAY',
-    `DESCRIPTION:${safeTitle}`,
-    'END:VALARM',
-    'END:VEVENT',
-    'END:VCALENDAR'
-  ].filter(Boolean).join('\r\n');
-
-  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'kflow-hatirlatici.ics';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast('Takvim alarmı indirildi! Açıp Takvime Ekle de.');
 }
 
 // --- SPOR, KİLO & MAKRO ---
@@ -682,28 +789,171 @@ function confirmAiMeal() {
   lastAiMeal = null;
 }
 
-// --- PROJELER ---
+// --- GELİŞİM: ODAK ZAMANLAYICI & PROJE ALT ADIMLARI ---
+function formatClock(totalSec) {
+  const s = Math.max(0, Math.floor(totalSec));
+  const m = String(Math.floor(s / 60)).padStart(2, '0');
+  const sec = String(s % 60).padStart(2, '0');
+  return `${m}:${sec}`;
+}
+
+function updateTimerUI() {
+  const displaySec = timerMode === 'pomo' ? Math.max(0, POMO_SECONDS - timerElapsedSec) : timerElapsedSec;
+  const dispEl = document.getElementById('timerDisplay');
+  if (dispEl) dispEl.textContent = formatClock(displaySec);
+
+  const startBtn = document.getElementById('timerStartBtn');
+  if (startBtn) startBtn.textContent = timerRunning ? 'Duraklat' : (timerElapsedSec > 0 ? 'Devam Et' : 'Başlat');
+
+  const finishBtn = document.getElementById('timerFinishBtn');
+  if (finishBtn) finishBtn.hidden = timerElapsedSec === 0;
+
+  document.getElementById('timerModePomo')?.classList.toggle('active', timerMode === 'pomo');
+  document.getElementById('timerModeFree')?.classList.toggle('active', timerMode === 'free');
+
+  const proj = data.projects.find(p => p.id === timerProjectId);
+  if (!proj) timerProjectId = null;
+  const lbl = document.getElementById('timerProjectLabel');
+  if (lbl) lbl.textContent = proj ? proj.name : 'Genel Odak';
+}
+
+function setTimerMode(mode) {
+  if (timerRunning) return showToast('Mod değiştirmek için önce sayacı duraklat.');
+  timerMode = mode === 'free' ? 'free' : 'pomo';
+  timerElapsedSec = 0;
+  updateTimerUI();
+}
+
+function selectFocusProject(id) {
+  timerProjectId = timerProjectId === id ? null : id;
+  renderGrowth();
+  const proj = data.projects.find(p => p.id === timerProjectId);
+  showToast(proj ? `Odak sayacı "${proj.name}" için seçildi.` : 'Odak sayacı Genel Odak modunda.');
+}
+
+function toggleFocusTimer() {
+  if (timerRunning) {
+    timerRunning = false;
+    clearInterval(timerInterval);
+    timerInterval = null;
+    updateTimerUI();
+    return;
+  }
+  timerRunning = true;
+  timerLastTick = Date.now();
+  timerInterval = setInterval(() => {
+    const now = Date.now();
+    const delta = Math.floor((now - timerLastTick) / 1000);
+    if (delta <= 0) return;
+    timerLastTick += delta * 1000;
+    timerElapsedSec += delta;
+    if (timerMode === 'pomo' && timerElapsedSec >= POMO_SECONDS) {
+      timerElapsedSec = POMO_SECONDS;
+      finishFocusTimer(true);
+      return;
+    }
+    updateTimerUI();
+  }, 500);
+  updateTimerUI();
+}
+
+function finishFocusTimer(autoComplete = false) {
+  const mins = autoComplete ? 25 : Math.max(1, Math.round(timerElapsedSec / 60));
+  timerRunning = false;
+  clearInterval(timerInterval);
+  timerInterval = null;
+  timerElapsedSec = 0;
+
+  const day = getDay(getDateKey());
+  day.focusMinutes = (day.focusMinutes || 0) + mins;
+  const proj = data.projects.find(p => p.id === timerProjectId);
+  if (proj) proj.focusMinutes = (proj.focusMinutes || 0) + mins;
+
+  playSound('coin');
+  saveData();
+  updateTimerUI();
+  showToast(proj ? `${proj.name} için +${mins} dk odak kaydedildi!` : `+${mins} dk odak kaydedildi!`);
+}
+
+function resetFocusTimer() {
+  timerRunning = false;
+  clearInterval(timerInterval);
+  timerInterval = null;
+  timerElapsedSec = 0;
+  updateTimerUI();
+}
+
+function recalcProjectProgress(p) {
+  if (p.steps && p.steps.length > 0) {
+    const done = p.steps.filter(s => s.done).length;
+    p.progress = Math.round((done / p.steps.length) * 100);
+  }
+}
+
 function addProject() {
   const inp = document.getElementById('projectInput');
   const name = inp.value.trim();
   if (!name) return;
-  data.projects.push({ id: Date.now(), name, progress: 0 });
+  const id = Date.now();
+  data.projects.push({ id, name, progress: 0, focusMinutes: 0, steps: [] });
+  if (!timerProjectId) timerProjectId = id;
   inp.value = '';
-  saveData();
-}
-
-function updateProject(id, delta) {
-  const p = data.projects.find(x => x.id === id);
-  if (p) p.progress = Math.max(0, Math.min(100, p.progress + delta));
+  playSound('pop');
   saveData();
 }
 
 function deleteProject(id) {
+  if (!confirm('Bu proje ve alt adımları silinsin mi?')) return;
   data.projects = data.projects.filter(x => x.id !== id);
+  if (timerProjectId === id) timerProjectId = data.projects[0] ? data.projects[0].id : null;
+  saveData();
+}
+
+function addProjectStep(projectId) {
+  const inp = document.getElementById(`stepInput-${projectId}`);
+  if (!inp) return;
+  const text = inp.value.trim();
+  if (!text) return;
+  const p = data.projects.find(x => x.id === projectId);
+  if (!p) return;
+  p.steps ??= [];
+  p.steps.push({ id: Date.now(), text, done: false });
+  recalcProjectProgress(p);
+  inp.value = '';
+  playSound('pop');
+  saveData();
+}
+
+function toggleProjectStep(projectId, stepId) {
+  const p = data.projects.find(x => x.id === projectId);
+  if (!p || !p.steps) return;
+  const s = p.steps.find(x => x.id === stepId);
+  if (!s) return;
+  s.done = !s.done;
+  recalcProjectProgress(p);
+  playSound(s.done && p.progress === 100 ? 'coin' : 'pop');
+  saveData();
+}
+
+function deleteProjectStep(projectId, stepId) {
+  const p = data.projects.find(x => x.id === projectId);
+  if (!p || !p.steps) return;
+  p.steps = p.steps.filter(x => x.id !== stepId);
+  recalcProjectProgress(p);
   saveData();
 }
 
 // --- BÜTÇE & BAĞLI KASA ---
+function calcMonthBudget(monthKey) {
+  const todayMonthKey = getDateKey().slice(0, 7);
+  const monthTxs = data.transactions.filter(tx => (tx.month || todayMonthKey) === monthKey);
+  const extraIn = monthTxs.filter(tx => tx.type === 'in').reduce((s, tx) => s + tx.amount, 0);
+  const monthOut = monthTxs.filter(tx => tx.type === 'out').reduce((s, tx) => s + tx.amount, 0);
+  const baseIncome = Number(data.monthlyIncome) || 0;
+  const totalIn = baseIncome + extraIn;
+  return { monthTxs, baseIncome, totalIn, monthOut: round2(monthOut), remaining: round2(totalIn - monthOut) };
+}
+
 function populateCategorySelect() {
   const sel = document.getElementById('txCategory');
   if (!sel) return;
@@ -952,6 +1202,7 @@ async function sendToAI() {
   const loadingMsg = addChatMsg('', 'bot', true);
 
   const day = getDay();
+  const activeRoutines = getActiveRoutines(selectedDate);
   const summary = document.getElementById('shareDay').checked ? {
     date: selectedDate,
     water: day.water,
@@ -960,8 +1211,8 @@ async function sendToAI() {
     calGoal: data.settings.calGoal,
     protein: day.protein,
     protGoal: data.settings.protGoal,
-    completed: day.tasks.filter(t => t.done).length + day.doneRoutines.filter(id => data.routines.some(r => r.id === id)).length,
-    totalTasks: day.tasks.length + data.routines.length
+    completed: day.tasks.filter(t => t.done).length + day.doneRoutines.filter(id => activeRoutines.some(r => r.id === id)).length,
+    totalTasks: day.tasks.length + activeRoutines.length
   } : {};
 
   const box = document.getElementById('chatBox');
@@ -1005,7 +1256,7 @@ function renderAll() {
   document.getElementById('streakCount').textContent = calcStreak();
 
   const screen = document.querySelector('.screen.active').id;
-  if (screen === 'today') renderToday(day);
+  if (screen === 'today') renderToday(day, cur);
   if (screen === 'fitness') renderFitness(day);
   if (screen === 'growth') renderGrowth();
   if (screen === 'budget') renderBudget(cur);
@@ -1013,11 +1264,28 @@ function renderAll() {
 
 let previousTasks = null;
 
-function renderToday(day) {
+function renderToday(day, cur) {
   const score = calcDayScore(selectedDate);
   animateNumber(document.getElementById('dailyPercent'), score, v => `${Math.round(v)}%`);
   document.getElementById('dailyProgressBar').style.width = score + '%';
 
+  // Günlük Kokpit Kutuları
+  const remCal = data.settings.calGoal - day.calories;
+  const calEl = document.getElementById('cockpitCal');
+  calEl.textContent = remCal >= 0 ? `${remCal} kcal` : `+${Math.abs(remCal)} kcal`;
+  calEl.style.color = remCal >= 0 ? 'var(--green)' : 'var(--amber)';
+  document.getElementById('cockpitProt').textContent = `${day.protein}/${data.settings.protGoal}g prot`;
+
+  const bud = calcMonthBudget(selectedDate.slice(0, 7));
+  const budEl = document.getElementById('cockpitBudget');
+  budEl.textContent = `${fmtNum(bud.remaining)} ${cur}`;
+  budEl.style.color = bud.remaining < 0 ? 'var(--red)' : 'var(--amber)';
+  document.getElementById('cockpitSpent').textContent = `${fmtNum(bud.monthOut)} ${cur} harcandı`;
+
+  document.getElementById('cockpitFocus').textContent = fmtMinutes(day.focusMinutes || 0);
+  document.getElementById('cockpitProjects').textContent = `${data.projects.length} aktif proje`;
+
+  // 7 Günlük Mini Grafik
   const weekBars = document.getElementById('weekBars');
   let barsHtml = '';
   for (let i = 6; i >= 0; i--) {
@@ -1025,7 +1293,7 @@ function renderToday(day) {
     wd.setDate(wd.getDate() - i);
     const wKey = getDateKey(wd);
     const wScore = calcDayScore(wKey);
-    const dayShort = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'][wd.getDay()];
+    const dayShort = WEEKDAY_NAMES[wd.getDay()];
     const color = wScore >= 100 ? 'var(--green)' : (wScore >= 50 ? 'var(--primary)' : 'var(--amber)');
     barsHtml += `
       <button type="button" class="week-col ${wKey === selectedDate ? 'selected' : ''}" data-click="selectDay" data-day="${wKey}">
@@ -1038,13 +1306,20 @@ function renderToday(day) {
   }
   weekBars.innerHTML = barsHtml;
 
+  // Su
   document.getElementById('waterVal').textContent = day.water;
   document.getElementById('waterGoalVal').textContent = data.settings.waterGoal;
   document.getElementById('waterGoalLabel').textContent = data.settings.waterGoal;
   document.getElementById('waterBar').style.width = Math.min(100, (day.water / data.settings.waterGoal) * 100) + '%';
 
+  // Kalanları Yarına Taşı butonu
+  const hasPending = day.tasks.some(t => !t.done);
+  document.getElementById('carryOverBtn').hidden = !hasPending;
+
+  // Aktif Rutinler + Günlük Görevler
   const taskList = document.getElementById('taskList');
-  const routineHtml = data.routines.map(r => {
+  const activeRoutines = getActiveRoutines(selectedDate);
+  const routineHtml = activeRoutines.map(r => {
     const done = day.doneRoutines.includes(r.id);
     return `
       <div class="list-item">
@@ -1053,14 +1328,13 @@ function renderToday(day) {
           <div class="task-text-wrap">
             <span class="task-text">${esc(r.text)}</span>
             <div class="task-badges">
-              <span class="badge badge-routine">${ICONS.repeat} Her gün</span>
+              <span class="badge badge-routine">${ICONS.repeat} ${esc(getRoutineBadgeText(r))}</span>
               ${r.time ? `<span class="badge badge-time">${ICONS.clock} ${esc(r.time)}</span>` : ''}
             </div>
           </div>
         </label>
         <div class="row-actions">
-          <button class="mini-icon-btn" title="Takvim Alarmı Ekle" aria-label="Takvim Alarmı Ekle" data-click="alarm" data-id="${r.id}" data-routine="true">${ICONS.bell}</button>
-          <button class="mini-icon-btn danger" title="Rutini Sil" aria-label="Rutini Sil" data-click="deleteRoutine" data-id="${r.id}">${ICONS.trash}</button>
+          <button type="button" class="mini-icon-btn danger" title="Rutini Sil" aria-label="Rutini Sil" data-click="deleteRoutine" data-id="${r.id}">${ICONS.trash}</button>
         </div>
       </div>
     `;
@@ -1076,13 +1350,12 @@ function renderToday(day) {
         </div>
       </label>
       <div class="row-actions">
-        <button class="mini-icon-btn" title="Takvim Alarmı Ekle" aria-label="Takvim Alarmı Ekle" data-click="alarm" data-id="${t.id}" data-routine="false">${ICONS.bell}</button>
-        <button class="mini-icon-btn danger" title="Görevi Sil" aria-label="Görevi Sil" data-click="deleteTask" data-id="${t.id}">${ICONS.trash}</button>
+        <button type="button" class="mini-icon-btn danger" title="Görevi Sil" aria-label="Görevi Sil" data-click="deleteTask" data-id="${t.id}">${ICONS.trash}</button>
       </div>
     </div>
   `).join('');
 
-  const markup = (routineHtml + tasksHtml) || '<div class="empty-msg">Bu gün için görev yok. Aşağıdan ekleyebilirsin.</div>';
+  const markup = (routineHtml + tasksHtml) || '<div class="empty-msg">Bu gün için görev veya zamanlı rutin yok.</div>';
   if (markup !== previousTasks) {
     taskList.innerHTML = markup;
     previousTasks = markup;
@@ -1104,7 +1377,7 @@ function renderFitness(day) {
         <strong>${esc(m.name)}</strong>
         <span style="color:var(--muted); margin-left:6px;">${m.cal} kcal · ${m.prot}g</span>
       </div>
-      <button class="mini-icon-btn danger" aria-label="Öğünü sil" data-click="deleteMeal" data-id="${m.id}">${ICONS.x}</button>
+      <button type="button" class="mini-icon-btn danger" aria-label="Öğünü sil" data-click="deleteMeal" data-id="${m.id}">${ICONS.x}</button>
     </div>
   `).join('');
 
@@ -1115,27 +1388,64 @@ function renderFitness(day) {
         <div style="font-size:14px;">${esc(w.text)}</div>
         <div style="font-size:11px; color:var(--muted);">${esc(w.date)}</div>
       </div>
-      <button class="mini-icon-btn danger" aria-label="Antrenmanı sil" data-click="deleteWorkout" data-id="${w.id}">${ICONS.trash}</button>
+      <button type="button" class="mini-icon-btn danger" aria-label="Antrenmanı sil" data-click="deleteWorkout" data-id="${w.id}">${ICONS.trash}</button>
     </div>
   `).join('');
 }
 
 function renderGrowth() {
+  const totalFocus = Object.values(data.days).reduce((sum, d) => sum + (d.focusMinutes || 0), 0);
+  document.getElementById('totalFocusBadge').textContent = `${fmtMinutes(totalFocus)} odak`;
+  updateTimerUI();
+
   const projectList = document.getElementById('projectList');
-  projectList.innerHTML = data.projects.length === 0 ? '<div class="empty-msg">Henüz proje eklenmedi.</div>' : data.projects.map(p => `
-    <div style="padding:12px 0; border-bottom:1px solid var(--border);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <strong style="font-size:14px;">${esc(p.name)}</strong>
-        <div style="display:flex; align-items:center; gap:5px;">
-          <span style="font-size:12px; color:var(--coral); font-weight:800;">%${p.progress}</span>
-          <button class="btn btn-ghost btn-sm" data-click="updateProject" data-id="${p.id}" data-step="-10">-10</button>
-          <button class="btn btn-coral btn-sm" data-click="updateProject" data-id="${p.id}" data-step="10">+10</button>
-          <button class="mini-icon-btn danger" aria-label="Projeyi sil" data-click="deleteProject" data-id="${p.id}">${ICONS.trash}</button>
+  if (data.projects.length === 0) {
+    projectList.innerHTML = '<div class="card"><div class="empty-msg">Henüz proje eklenmedi. Aşağıdan ilk hedefini oluştur.</div></div>';
+    return;
+  }
+
+  projectList.innerHTML = data.projects.map(p => {
+    const steps = p.steps || [];
+    const doneCount = steps.filter(s => s.done).length;
+    const pct = steps.length > 0 ? Math.round((doneCount / steps.length) * 100) : (p.progress || 0);
+    const isFocused = timerProjectId === p.id;
+    const meta = steps.length > 0
+      ? `${doneCount}/${steps.length} adım (%${pct}) · ${fmtMinutes(p.focusMinutes || 0)}`
+      : `%${pct} · ${fmtMinutes(p.focusMinutes || 0)}`;
+
+    const stepsHtml = steps.length === 0
+      ? '<div style="font-size:12px; color:var(--muted); padding:6px 0;">Alt adım ekleyerek gerçek ilerlemeni takip et.</div>'
+      : steps.map(s => `
+        <div class="step-item">
+          <label class="step-main ${s.done ? 'done' : ''}">
+            <input type="checkbox" ${s.done ? 'checked' : ''} data-change="toggleProjectStep" data-pid="${p.id}" data-sid="${s.id}">
+            <span class="step-text">${esc(s.text)}</span>
+          </label>
+          <button type="button" class="mini-icon-btn danger" aria-label="Adımı sil" data-click="deleteProjectStep" data-pid="${p.id}" data-sid="${s.id}">${ICONS.x}</button>
+        </div>
+      `).join('');
+
+    return `
+      <div class="card project-card">
+        <div class="project-head">
+          <div style="min-width:0;">
+            <div class="project-title">${esc(p.name)}</div>
+            <div class="project-meta">${meta}</div>
+          </div>
+          <div class="project-actions">
+            <button type="button" class="project-focus-btn ${isFocused ? 'active' : ''}" data-click="selectFocusProject" data-id="${p.id}">${isFocused ? 'Seçili' : 'Odaklan'}</button>
+            <button type="button" class="mini-icon-btn danger" aria-label="Projeyi sil" data-click="deleteProject" data-id="${p.id}">${ICONS.trash}</button>
+          </div>
+        </div>
+        <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:var(--coral);"></div></div>
+        <div class="step-list">${stepsHtml}</div>
+        <div class="step-add-row">
+          <input type="text" id="stepInput-${p.id}" placeholder="Alt adım ekle..." data-keydown="addProjectStep" data-pid="${p.id}">
+          <button type="button" class="btn btn-ghost btn-sm" data-click="addProjectStep" data-pid="${p.id}">+ Adım</button>
         </div>
       </div>
-      <div class="progress-wrap"><div class="progress-fill" style="width:${p.progress}%; background:var(--coral);"></div></div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 function renderBudget(cur) {
@@ -1143,16 +1453,10 @@ function renderBudget(cur) {
 
   const dObj = parseDateKey(selectedDate);
   const monthKey = selectedDate.slice(0, 7);
-  const todayMonthKey = getDateKey().slice(0, 7);
   const monthLabel = dObj.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
   document.getElementById('budgetMonthLabel').textContent = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
 
-  const monthTxs = data.transactions.filter(tx => (tx.month || todayMonthKey) === monthKey);
-  const extraIn = monthTxs.filter(tx => tx.type === 'in').reduce((s, tx) => s + tx.amount, 0);
-  const monthOut = monthTxs.filter(tx => tx.type === 'out').reduce((s, tx) => s + tx.amount, 0);
-  const baseIncome = Number(data.monthlyIncome) || 0;
-  const totalIn = baseIncome + extraIn;
-  const remaining = round2(totalIn - monthOut);
+  const { monthTxs, baseIncome, totalIn, monthOut, remaining } = calcMonthBudget(monthKey);
   const totalSaved = round2(data.goals.reduce((sum, g) => sum + g.saved, 0));
 
   const remEl = document.getElementById('remainingBudget');
@@ -1167,7 +1471,6 @@ function renderBudget(cur) {
   spendBar.style.width = `${spendPct}%`;
   spendBar.style.background = spendPct >= 85 ? 'var(--red)' : (spendPct >= 60 ? 'var(--amber)' : 'var(--green)');
 
-  // Kategori Dağılımı
   const catTotals = {};
   for (const tx of monthTxs) {
     if (tx.type !== 'out') continue;
@@ -1197,7 +1500,6 @@ function renderBudget(cur) {
     }).join('');
   }
 
-  // Birikim Hedefleri
   const goalList = document.getElementById('goalList');
   goalList.innerHTML = data.goals.length === 0 ? '<div class="empty-msg">Henüz birikim hedefi eklenmedi.</div>' : data.goals.map(g => {
     const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
@@ -1218,7 +1520,6 @@ function renderBudget(cur) {
     `;
   }).join('');
 
-  // Son Hareketler (seçili ay)
   const txList = document.getElementById('txList');
   txList.innerHTML = monthTxs.length === 0 ? '<div class="empty-msg">Bu ay için gelir veya harcama kaydı yok.</div>' : monthTxs.map(tx => `
     <div class="list-item">
@@ -1245,9 +1546,12 @@ const controls = {
   openCalendar: () => openCalendar(),
   nextDay: () => shiftDate(1),
   goToday: () => goToday(),
+  jumpTab: el => jumpToTab(el.dataset.tab),
   removeWater: () => changeWater(-1),
   addWater: () => changeWater(1),
-  toggleRoutineMode: () => toggleRoutineMode(),
+  changeRepeatType: () => changeRepeatType(),
+  toggleWeekday: el => toggleWeekday(el),
+  carryOverTasks: () => carryOverTasks(),
   addTask: () => addTask(),
   handleMealPhoto: (el, event) => handleMealPhoto(event),
   clearMealPhoto: () => clearMealPhoto(),
@@ -1255,7 +1559,16 @@ const controls = {
   addMacro: () => addMacro(),
   saveWeight: () => saveWeight(),
   addWorkout: () => addWorkout(),
+  setTimerMode: el => setTimerMode(el.dataset.mode),
+  toggleFocusTimer: () => toggleFocusTimer(),
+  finishFocusTimer: () => finishFocusTimer(false),
+  resetFocusTimer: () => resetFocusTimer(),
+  selectFocusProject: el => selectFocusProject(Number(el.dataset.id)),
   addProject: () => addProject(),
+  deleteProject: el => deleteProject(Number(el.dataset.id)),
+  addProjectStep: el => addProjectStep(Number(el.dataset.pid)),
+  toggleProjectStep: el => toggleProjectStep(Number(el.dataset.pid), Number(el.dataset.sid)),
+  deleteProjectStep: el => deleteProjectStep(Number(el.dataset.pid), Number(el.dataset.sid)),
   openIncomeModal: () => openIncomeModal(),
   incomeBackdrop: (el, event) => { if (event.target === el) closeModal('incomeModal'); },
   closeIncome: () => closeModal('incomeModal'),
@@ -1293,18 +1606,11 @@ const controls = {
   deleteTask: el => deleteTask(Number(el.dataset.id)),
   deleteMeal: el => deleteMeal(Number(el.dataset.id)),
   deleteWorkout: el => deleteWorkout(Number(el.dataset.id)),
-  deleteProject: el => deleteProject(Number(el.dataset.id)),
   deleteGoal: el => deleteGoal(Number(el.dataset.id)),
   deleteTx: el => deleteTx(Number(el.dataset.id)),
   openMoneyModal: el => openMoneyModal(Number(el.dataset.id)),
-  updateProject: el => updateProject(Number(el.dataset.id), Number(el.dataset.step)),
   confirmAiMeal: () => confirmAiMeal(),
-  selectDay: el => selectCalendarDay(el.dataset.day),
-  alarm: el => {
-    const routine = el.dataset.routine === 'true';
-    const row = (routine ? data.routines : getDay().tasks).find(r => r.id === Number(el.dataset.id));
-    if (row) exportAlarmICS(row.text, row.time, routine);
-  }
+  selectDay: el => selectCalendarDay(el.dataset.day)
 };
 
 for (const type of ['click', 'change', 'keydown']) {
