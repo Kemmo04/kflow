@@ -1,5 +1,14 @@
 const V2_KEY = 'kflow_data_v2';
 const V1_KEY = 'kflow_data_v1';
+const RING_CIRC = 2 * Math.PI * 46;
+
+const TAB_TITLES = {
+  today: 'Özet',
+  fitness: 'Spor',
+  growth: 'Gelişim',
+  budget: 'Bütçe',
+  ai: 'KFlow AI'
+};
 
 const ICONS = {
   repeat: '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
@@ -35,16 +44,16 @@ const INCOME_CATS = [
 ];
 
 const CAT_COLORS = {
-  'Fatura (Elektrik/Su/İnt)': '#0ea5e9',
-  'Market & Gıda': '#10b981',
-  'Giyim & Ayakkabı': '#f97316',
-  'Yeme & İçme': '#eab308',
+  'Fatura (Elektrik/Su/İnt)': '#38bdf8',
+  'Market & Gıda': '#30d158',
+  'Giyim & Ayakkabı': '#ff6b4a',
+  'Yeme & İçme': '#ff9f0a',
   'Ulaşım': '#06b6d4',
-  'Kira & Ev': '#6366f1',
+  'Kira & Ev': '#818cf8',
   'Kişisel & Bakım': '#ec4899',
-  'Eğlence': '#8b5cf6',
-  'Birikim Aktarımı': '#f59e0b',
-  'Diğer': '#94a3b8'
+  'Eğlence': '#a855f7',
+  'Birikim Aktarımı': '#eab308',
+  'Diğer': '#8e8e93'
 };
 
 const WORKOUT_PRESETS = {
@@ -135,7 +144,7 @@ function diffDateKeys(startKey, targetKey) {
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
 }
 
-// --- SES EFEKTLERİ (Nakit Sayma Makinesi "Tırrrrr" + Onay Sesleri) ---
+// --- SES EFEKTLERİ ---
 let audioCtx = null;
 let noiseBuffer = null;
 
@@ -182,14 +191,12 @@ function playSound(kind) {
     } else if (kind === 'pop') {
       tone(660, now, 0.075, 0.045, 'sine');
     } else if (kind === 'cashIn' || kind === 'cashOut') {
-      // Mekanik nakit sayma makinesi ("tırrrrr") tıklamaları
       const count = 17;
       let t = now;
       for (let i = 0; i < count; i++) {
         const progress = i / (count - 1);
         const gap = 0.032 + Math.pow(progress, 2.2) * 0.052;
 
-        // Kağıt para yaprağı çıtırtısı (bandpass gürültü)
         const src = ctx.createBufferSource();
         src.buffer = noiseBuffer;
         const filter = ctx.createBiquadFilter();
@@ -204,7 +211,6 @@ function playSound(kind) {
         ng.connect(ctx.destination);
         src.start(t);
 
-        // Hafif mekanik dişli tıkı
         const osc = ctx.createOscillator();
         const og = ctx.createGain();
         osc.type = 'triangle';
@@ -221,7 +227,6 @@ function playSound(kind) {
         t += gap;
       }
 
-      // Bitiş tok onay sesi
       if (kind === 'cashIn') {
         tone(1174.66, t + 0.02, 0.13, 0.065, 'triangle');
         tone(1567.98, t + 0.09, 0.2, 0.06, 'sine');
@@ -354,7 +359,7 @@ function validateData(input) {
     }
   }
 
-  rows(value.workouts, { text: string, date: string });
+  rows(value.workouts, { text: string, date: string, dateKey: optString });
   rows(value.favMeals ??= [], { name: string, cal: number, prot: number });
 
   if (!Array.isArray(value.weightHistory)) value.weightHistory = [];
@@ -454,6 +459,7 @@ let currentMealImageBase64 = null;
 let lastAiMeal = null;
 let aiHistory = [];
 let budgetAnimPending = false;
+let weeklySummaryOpen = new Date().getDay() === 0;
 
 // Odak Zamanlayıcı
 let timerMode = 'pomo';
@@ -505,7 +511,7 @@ function showToast(msg) {
 function applyTheme() {
   const theme = data.settings.theme || 'dark';
   document.documentElement.setAttribute('data-theme', theme);
-  document.getElementById('metaThemeColor').setAttribute('content', theme === 'dark' ? '#090e1a' : '#f4f7fb');
+  document.getElementById('metaThemeColor').setAttribute('content', theme === 'dark' ? '#000000' : '#f2f2f7');
   const icon = document.getElementById('themeIcon');
   if (!icon.dataset.sun) icon.dataset.sun = icon.innerHTML;
   if (icon.dataset.theme !== theme) {
@@ -526,6 +532,8 @@ function openTab(tabId, btn) {
   document.getElementById(tabId).classList.add('active');
   if (btn) btn.classList.add('active');
   document.querySelector('.app').classList.toggle('ai-mode', tabId === 'ai');
+  const titleEl = document.getElementById('headerTitle');
+  if (titleEl) titleEl.textContent = TAB_TITLES[tabId] || 'KFlow';
   if (tabId !== 'ai') window.scrollTo(0, 0);
   renderAll();
 }
@@ -536,6 +544,73 @@ function jumpToTab(tabId) {
 }
 
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// --- HAFTALIK ÖZET KARTI ---
+function calcWeeklyStats() {
+  const endObj = parseDateKey(selectedDate);
+  const keys = [];
+  const labelSet = new Set();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(endObj);
+    d.setDate(d.getDate() - i);
+    keys.push(getDateKey(d));
+    labelSet.add(d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }));
+  }
+
+  let calSum = 0;
+  let calDays = 0;
+  let protSum = 0;
+  let focusSum = 0;
+  for (const k of keys) {
+    const d = data.days[k];
+    if (!d) continue;
+    if ((d.calories || 0) > 0) {
+      calSum += d.calories;
+      protSum += d.protein || 0;
+      calDays++;
+    }
+    focusSum += d.focusMinutes || 0;
+  }
+
+  const keySet = new Set(keys);
+  const workoutsCount = data.workouts.filter(w =>
+    (w.dateKey && keySet.has(w.dateKey)) || (!w.dateKey && labelSet.has(w.date))
+  ).length;
+
+  const bud = calcMonthBudget(selectedDate.slice(0, 7));
+  const budgetPct = bud.totalIn > 0
+    ? Math.max(0, Math.min(100, Math.round((bud.remaining / bud.totalIn) * 100)))
+    : (bud.monthOut > 0 ? 0 : 100);
+
+  return {
+    workoutsCount,
+    avgCal: calDays > 0 ? Math.round(calSum / calDays) : 0,
+    avgProt: calDays > 0 ? Math.round(protSum / calDays) : 0,
+    focusSum,
+    budgetPct
+  };
+}
+
+function toggleWeeklySummary() {
+  weeklySummaryOpen = !weeklySummaryOpen;
+  if (weeklySummaryOpen && document.querySelector('.screen.active').id !== 'today') {
+    jumpToTab('today');
+    return;
+  }
+  renderAll();
+}
+
+function hideWeeklySummary() {
+  weeklySummaryOpen = false;
+  renderAll();
+}
+
+function askWeeklyReview() {
+  const wk = calcWeeklyStats();
+  const prompt = `Son 7 günlük KFlow özetim: ${wk.workoutsCount} antrenman, ortalama ${wk.avgCal} kcal ve ${wk.avgProt}g protein (hedefim ${data.settings.calGoal} kcal / ${data.settings.protGoal}g), toplam ${fmtMinutes(wk.focusSum)} odaklanma, aylık bütçemin %${wk.budgetPct} kadarı kaldı. Bu haftamı en fazla 3 net cümlede yorumla ve gelecek hafta için tek bir somut hedef öner.`;
+  jumpToTab('ai');
+  setTimeout(() => quickAsk(prompt, true), 120);
+}
 
 // --- ZAMANLI RUTİNLER ---
 function isRoutineActiveOn(r, dateKey) {
@@ -560,7 +635,7 @@ function getActiveRoutines(dateKey = selectedDate) {
 
 function getRoutineBadgeText(r) {
   const type = r.repeat || 'daily';
-  if (type === 'interval') return `Her ${r.interval || 2} günde bir`;
+  if (type === 'interval') return `Her ${r.interval || 2} günde`;
   if (type === 'weekly') {
     const sorted = WEEKDAY_ORDER.filter(d => (r.days || []).includes(d));
     return sorted.map(d => WEEKDAY_NAMES[d]).join(', ') || 'Haftalık';
@@ -593,7 +668,7 @@ function resetRepeatUI() {
   changeRepeatType();
 }
 
-// --- TARİH & TAKVİM ---
+// --- TARİH, 7 GÜNLÜK ŞERİT & TAKVİM ---
 function shiftDate(delta) {
   const d = parseDateKey(selectedDate);
   d.setDate(d.getDate() + delta);
@@ -631,6 +706,36 @@ function calcDayScore(key) {
   const waterRatio = Math.min(1, (day.water || 0) / waterGoal);
   if (doneItems === 0 && (day.water || 0) === 0) return 0;
   return Math.round(((taskRatio * 0.65) + (waterRatio * 0.35)) * 100);
+}
+
+function renderWeekStrip() {
+  const dObj = parseDateKey(selectedDate);
+  const mondayOffset = (dObj.getDay() + 6) % 7;
+  const monday = new Date(dObj);
+  monday.setDate(dObj.getDate() - mondayOffset);
+  const todayKey = getDateKey();
+
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    const cur = new Date(monday);
+    cur.setDate(monday.getDate() + i);
+    const key = getDateKey(cur);
+    const score = calcDayScore(key);
+    let lv = '';
+    if (score >= 100) lv = 'lv-full';
+    else if (score >= 50) lv = 'lv-mid';
+    else if (score > 0) lv = 'lv-low';
+    const cls = ['strip-day', lv, key === todayKey ? 'today' : '', key === selectedDate ? 'selected' : ''].filter(Boolean).join(' ');
+    html += `
+      <button type="button" class="${cls}" data-click="selectDay" data-day="${key}">
+        <span class="strip-day-name">${WEEKDAY_NAMES[cur.getDay()]}</span>
+        <span class="strip-day-num">${cur.getDate()}</span>
+        <span class="strip-day-dot"></span>
+      </button>
+    `;
+  }
+  const el = document.getElementById('weekStripDays');
+  if (el) el.innerHTML = html;
 }
 
 function renderCalendar() {
@@ -822,10 +927,10 @@ function updateProfilePreview() {
   );
   const box = document.getElementById('profPreview');
   if (!res) {
-    box.innerHTML = 'Yaş, boy ve kilo bilgilerini girince tahmini günlük hedeflerin burada hesaplanır.';
+    box.innerHTML = 'Yaş, boy ve kilo bilgilerini girince günlük hedeflerin burada hesaplanır.';
     return;
   }
-  box.innerHTML = `Tahmini günlük hedefin: <strong>${res.cal} kcal</strong> · <strong>${res.prot}g protein</strong> · <strong>${res.water} bardak su</strong>`;
+  box.innerHTML = `Günlük hedefin: <strong>${res.cal} kcal</strong> · <strong>${res.prot}g protein</strong> · <strong>${res.water} bardak su</strong>`;
 }
 
 function saveProfile(andAskAI = false) {
@@ -859,7 +964,7 @@ function saveProfile(andAskAI = false) {
   }
 }
 
-// --- SPOR & BESLENME (AYRIK 2 PANEL) ---
+// --- SPOR & BESLENME ---
 function setFitnessSub(sub) {
   fitnessSubTab = sub === 'workout' ? 'workout' : 'nutrition';
   document.getElementById('fitSubNutrition').classList.toggle('active', fitnessSubTab === 'nutrition');
@@ -980,7 +1085,7 @@ function completeDayWorkout() {
   const title = slot.title || `${WEEKDAY_NAMES[selectedWorkoutDay]} Antrenmanı`;
   const summary = slot.exercises.length > 0 ? `${title} (${doneCount}/${slot.exercises.length} hareket)` : title;
   const dateStr = parseDateKey(selectedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
-  data.workouts.unshift({ id: Date.now(), text: summary, date: dateStr });
+  data.workouts.unshift({ id: Date.now(), text: summary, date: dateStr, dateKey: selectedDate });
   playSound('coin');
   saveData();
   showToast('Antrenman geçmişe kaydedildi!');
@@ -1033,7 +1138,7 @@ function stopRestTimer() {
   updateRestTimerUI();
 }
 
-// --- KİLO GEÇMİŞİ & ANTRENMAN KAYDI ---
+// --- KİLO & ANTRENMAN KAYDI ---
 function recordWeightHistory(numWeight) {
   const key = selectedDate;
   const idx = data.weightHistory.findIndex(w => w.date === key);
@@ -1061,7 +1166,7 @@ function addWorkout() {
   const text = inp.value.trim();
   if (!text) return;
   const dateStr = parseDateKey(selectedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
-  data.workouts.unshift({ id: Date.now(), text, date: dateStr });
+  data.workouts.unshift({ id: Date.now(), text, date: dateStr, dateKey: selectedDate });
   inp.value = '';
   playSound('pop');
   saveData();
@@ -1151,7 +1256,7 @@ async function analyzeMeal() {
         Tahmini: <strong id="aiMealCalAnim" style="color:var(--amber);">0 kcal</strong> &bull; <strong id="aiMealProtAnim" style="color:var(--green);">0g protein</strong>
         ${json.note ? `<div style="margin-top:4px; font-size:12px;">${esc(json.note)}</div>` : ''}
       </div>
-      <button class="btn btn-green btn-sm" data-click="confirmAiMeal">Onayla ve Günüme Ekle</button>
+      <button type="button" class="btn btn-green btn-sm" data-click="confirmAiMeal">Onayla ve Ekle</button>
     `;
     animateNumber(document.getElementById('aiMealCalAnim'), json.calories, v => `${Math.round(v)} kcal`, { fromZero: true, duration: 850 });
     animateNumber(document.getElementById('aiMealProtAnim'), json.protein, v => `${Math.round(v)}g protein`, { fromZero: true, duration: 850 });
@@ -1190,7 +1295,6 @@ function updateTimerUI() {
   const startBtn = document.getElementById('timerStartBtn');
   if (startBtn) startBtn.textContent = timerRunning ? 'Duraklat' : (timerElapsedSec > 0 ? 'Devam Et' : 'Başlat');
 
-  // Yumuşak kayarak açılan Kaydet butonu
   const finishBtn = document.getElementById('timerFinishBtn');
   if (finishBtn) finishBtn.classList.toggle('visible', timerElapsedSec > 0);
 
@@ -1642,9 +1746,10 @@ function renderAll() {
   const label = dObj.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'short' });
   const isToday = selectedDate === todayKey;
   document.getElementById('selectedDateLabel').textContent = isToday ? `Bugün · ${label}` : label;
-  document.getElementById('dateCenterBtn').classList.toggle('not-today', !isToday);
-  document.getElementById('jumpTodayBtn').style.display = isToday ? 'none' : 'flex';
+  document.getElementById('jumpTodayBtn').hidden = isToday;
   document.getElementById('streakCount').textContent = calcStreak();
+
+  renderWeekStrip();
 
   const screen = document.querySelector('.screen.active').id;
   if (screen === 'today') renderToday(day, cur);
@@ -1656,55 +1761,64 @@ function renderAll() {
 let previousTasks = null;
 
 function renderToday(day, cur) {
+  // Haftalık Özet Kartı
+  const wkCard = document.getElementById('weeklySummaryCard');
+  wkCard.hidden = !weeklySummaryOpen;
+  if (weeklySummaryOpen) {
+    const wk = calcWeeklyStats();
+    document.getElementById('wkWorkouts').textContent = `${wk.workoutsCount} seans`;
+    document.getElementById('wkAvgCal').textContent = wk.avgCal > 0 ? `${wk.avgCal} kcal` : '—';
+    document.getElementById('wkFocus').textContent = fmtMinutes(wk.focusSum);
+    document.getElementById('wkBudgetPct').textContent = `%${wk.budgetPct}`;
+  }
+
+  // Dairesel Skor Halkası
   const score = calcDayScore(selectedDate);
   animateNumber(document.getElementById('dailyPercent'), score, v => `${Math.round(v)}%`, { duration: 650 });
-  document.getElementById('dailyProgressBar').style.width = score + '%';
+  const ring = document.getElementById('dailyRingCircle');
+  if (ring) {
+    ring.style.strokeDasharray = String(RING_CIRC);
+    ring.style.strokeDashoffset = String(RING_CIRC * (1 - score / 100));
+    ring.style.stroke = score >= 100 ? 'var(--green)' : (score >= 50 ? 'var(--primary)' : (score > 0 ? 'var(--amber)' : 'var(--primary)'));
+  }
 
+  const activeRoutines = getActiveRoutines(selectedDate);
+  const totalTasks = activeRoutines.length + day.tasks.length;
+  const doneTasks = day.doneRoutines.filter(id => activeRoutines.some(r => r.id === id)).length + day.tasks.filter(t => t.done).length;
+  document.getElementById('heroTasks').textContent = `${doneTasks}/${totalTasks}`;
+  document.getElementById('heroWater').textContent = `${day.water}/${data.settings.waterGoal}`;
+  document.getElementById('heroCal').textContent = `${day.calories} kcal`;
+
+  // Bento: Su
+  document.getElementById('waterVal').textContent = day.water;
+  document.getElementById('waterGoalBadge').textContent = `/ ${data.settings.waterGoal}`;
+  document.getElementById('waterBar').style.width = Math.min(100, (day.water / data.settings.waterGoal) * 100) + '%';
+
+  // Bento: Beslenme
   const remCal = data.settings.calGoal - day.calories;
   const calEl = document.getElementById('cockpitCal');
-  calEl.textContent = remCal >= 0 ? `${remCal} kcal` : `+${Math.abs(remCal)} kcal`;
-  calEl.style.color = remCal >= 0 ? 'var(--green)' : 'var(--amber)';
-  document.getElementById('cockpitProt').textContent = `${day.protein}/${data.settings.protGoal}g prot`;
+  calEl.textContent = remCal >= 0 ? String(remCal) : `+${Math.abs(remCal)}`;
+  calEl.style.color = remCal >= 0 ? 'var(--text)' : 'var(--amber)';
+  document.getElementById('cockpitCalSub').textContent = remCal >= 0 ? 'kalan kcal' : 'hedef üzeri';
+  document.getElementById('cockpitCalBar').style.width = Math.min(100, (day.calories / data.settings.calGoal) * 100) + '%';
+  document.getElementById('cockpitProt').textContent = `${day.protein} / ${data.settings.protGoal}g protein`;
 
+  // Bento: Bütçe
   const bud = calcMonthBudget(selectedDate.slice(0, 7));
   const budEl = document.getElementById('cockpitBudget');
   budEl.textContent = `${fmtNum(bud.remaining)} ${cur}`;
-  budEl.style.color = bud.remaining < 0 ? 'var(--red)' : 'var(--amber)';
+  budEl.style.color = bud.remaining < 0 ? 'var(--red)' : 'var(--text)';
   document.getElementById('cockpitSpent').textContent = `${fmtNum(bud.monthOut)} ${cur} harcandı`;
 
+  // Bento: Odaklanma
   document.getElementById('cockpitFocus').textContent = fmtMinutes(day.focusMinutes || 0);
   document.getElementById('cockpitProjects').textContent = `${data.projects.length} aktif proje`;
 
-  const weekBars = document.getElementById('weekBars');
-  let barsHtml = '';
-  for (let i = 6; i >= 0; i--) {
-    const wd = parseDateKey(selectedDate);
-    wd.setDate(wd.getDate() - i);
-    const wKey = getDateKey(wd);
-    const wScore = calcDayScore(wKey);
-    const dayShort = WEEKDAY_NAMES[wd.getDay()];
-    const color = wScore >= 100 ? 'var(--green)' : (wScore >= 50 ? 'var(--primary)' : 'var(--amber)');
-    barsHtml += `
-      <button type="button" class="week-col ${wKey === selectedDate ? 'selected' : ''}" data-click="selectDay" data-day="${wKey}">
-        <div class="week-track">
-          <div class="week-fill" style="height:${Math.max(4, wScore)}%; background:${wScore > 0 ? color : 'transparent'};"></div>
-        </div>
-        <span class="week-label">${dayShort}</span>
-      </button>
-    `;
-  }
-  weekBars.innerHTML = barsHtml;
-
-  document.getElementById('waterVal').textContent = day.water;
-  document.getElementById('waterGoalVal').textContent = data.settings.waterGoal;
-  document.getElementById('waterGoalLabel').textContent = data.settings.waterGoal;
-  document.getElementById('waterBar').style.width = Math.min(100, (day.water / data.settings.waterGoal) * 100) + '%';
-
+  // Görevler & Zamanlı Rutinler
   const hasPending = day.tasks.some(t => !t.done);
   document.getElementById('carryOverBtn').hidden = !hasPending;
 
   const taskList = document.getElementById('taskList');
-  const activeRoutines = getActiveRoutines(selectedDate);
   const routineHtml = activeRoutines.map(r => {
     const done = day.doneRoutines.includes(r.id);
     return `
@@ -1861,7 +1975,7 @@ function renderWorkoutPanel(day) {
 
 function renderGrowth() {
   const totalFocus = Object.values(data.days).reduce((sum, d) => sum + (d.focusMinutes || 0), 0);
-  document.getElementById('totalFocusBadge').textContent = `${fmtMinutes(totalFocus)} odak`;
+  document.getElementById('totalFocusBadge').textContent = fmtMinutes(totalFocus);
   updateTimerUI();
 
   const projectList = document.getElementById('projectList');
@@ -1892,7 +2006,7 @@ function renderGrowth() {
       `).join('');
 
     return `
-      <div class="card project-card">
+      <div class="card">
         <div class="project-head">
           <div style="min-width:0;">
             <div class="project-title">${esc(p.name)}</div>
@@ -1907,7 +2021,7 @@ function renderGrowth() {
         <div class="step-list">${stepsHtml}</div>
         <div class="step-add-row">
           <input type="text" id="stepInput-${p.id}" placeholder="Alt adım ekle..." data-keydown="addProjectStep" data-pid="${p.id}">
-          <button type="button" class="btn btn-ghost btn-sm" data-click="addProjectStep" data-pid="${p.id}">+ Adım</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-click="addProjectStep" data-pid="${p.id}">Ekle</button>
         </div>
       </div>
     `;
@@ -1919,7 +2033,7 @@ function renderBudget(cur) {
 
   const dObj = parseDateKey(selectedDate);
   const monthKey = selectedDate.slice(0, 7);
-  const monthLabel = dObj.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+  const monthLabel = dObj.toLocaleDateString('tr-TR', { month: 'long' });
   document.getElementById('budgetMonthLabel').textContent = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
 
   const { monthTxs, baseIncome, totalIn, monthOut, remaining } = calcMonthBudget(monthKey);
@@ -2011,9 +2125,12 @@ function renderBudget(cur) {
 const controls = {
   toggleTheme: () => toggleTheme(),
   openSettings: () => openSettings(),
-  previousDay: () => shiftDate(-1),
+  toggleWeeklySummary: () => toggleWeeklySummary(),
+  hideWeeklySummary: () => hideWeeklySummary(),
+  askWeeklyReview: () => askWeeklyReview(),
+  previousWeek: () => shiftDate(-7),
+  nextWeek: () => shiftDate(7),
   openCalendar: () => openCalendar(),
-  nextDay: () => shiftDate(1),
   goToday: () => goToday(),
   jumpTab: el => jumpToTab(el.dataset.tab),
   removeWater: () => changeWater(-1),
