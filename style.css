@@ -4,6 +4,8 @@
   --card: #161618;
   --card-2: #222226;
   --border: rgba(255, 255, 255, 0.08);
+  --check-bg: rgba(255, 255, 255, 0.04);
+  --check-border: rgba(255, 255, 255, 0.24);
   --input-bg: #0f0f11;
   --text: #f5f5f7;
   --muted: #8e8e93;
@@ -25,6 +27,8 @@
   --card: #ffffff;
   --card-2: #efeff4;
   --border: rgba(0, 0, 0, 0.07);
+  --check-bg: rgba(0, 0, 0, 0.02);
+  --check-border: rgba(0, 0, 0, 0.22);
   --input-bg: #f5f5f7;
   --text: #1c1c1e;
   --muted: #6e6e73;
@@ -245,24 +249,10 @@ main { padding: 14px 16px; flex: 1; }
 .weekly-stat strong { font-size: 17px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* Dairesel İlerleme Halkası Kartı */
-.hero-card {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 16px 18px;
-}
-.hero-ring-wrap {
-  position: relative;
-  width: 104px;
-  height: 104px;
-  flex-shrink: 0;
-}
+.hero-card { display: flex; align-items: center; gap: 18px; padding: 16px 18px; }
+.hero-ring-wrap { position: relative; width: 104px; height: 104px; flex-shrink: 0; }
 .score-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
-.ring-track {
-  fill: none;
-  stroke: var(--card-2);
-  stroke-width: 11;
-}
+.ring-track { fill: none; stroke: var(--card-2); stroke-width: 11; }
 .ring-fill {
   fill: none;
   stroke: var(--primary);
@@ -272,14 +262,7 @@ main { padding: 14px 16px; flex: 1; }
   stroke-dashoffset: 289.03;
   transition: stroke-dashoffset 0.65s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
 }
-.ring-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
+.ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .ring-center strong { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .ring-center span { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
 
@@ -290,12 +273,7 @@ main { padding: 14px 16px; flex: 1; }
 .hero-row strong { margin-left: auto; font-size: 13.5px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* 2 Sütunlu Bento Izgarası */
-.bento-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-bottom: 12px;
-}
+.bento-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
 .bento-card {
   background: var(--card);
   border: 1px solid var(--border);
@@ -359,6 +337,81 @@ main { padding: 14px 16px; flex: 1; }
 }
 .bento-pill-btn:active { transform: scale(0.94); }
 
+/* Özel Koyu/Açık Tema Uyumlu Tik Kutuları */
+.task-main input[type="checkbox"],
+.step-main input[type="checkbox"],
+.setting-check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1.8px solid var(--check-border);
+  background: var(--check-bg);
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+.step-main input[type="checkbox"] { width: 19px; height: 19px; }
+.setting-check input[type="checkbox"] { width: 20px; height: 20px; border-radius: 7px; }
+
+.task-main input[type="checkbox"]:active,
+.step-main input[type="checkbox"]:active,
+.setting-check input[type="checkbox"]:active {
+  transform: scale(0.9);
+}
+
+.task-main input[type="checkbox"]::after,
+.step-main input[type="checkbox"]::after,
+.setting-check input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 5px;
+  height: 9px;
+  border-right: 2.2px solid #04131c;
+  border-bottom: 2.2px solid #04131c;
+  transform: translate(-50%, -50%) rotate(40deg) scale(0);
+  opacity: 0;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.12s ease;
+}
+
+.task-main input[type="checkbox"]:checked,
+.setting-check input[type="checkbox"]:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.step-main input[type="checkbox"]:checked {
+  background: var(--coral);
+  border-color: var(--coral);
+}
+#workoutExerciseList .task-main input[type="checkbox"]:checked {
+  background: var(--green);
+  border-color: var(--green);
+}
+#fixedList .task-main input[type="checkbox"]:checked {
+  background: var(--amber);
+  border-color: var(--amber);
+}
+
+.step-main input[type="checkbox"]:checked::after,
+[data-theme="light"] .task-main input[type="checkbox"]:checked::after,
+[data-theme="light"] .setting-check input[type="checkbox"]:checked::after {
+  border-color: #ffffff;
+}
+#fixedList .task-main input[type="checkbox"]:checked::after {
+  border-color: #1a1000;
+}
+
+.task-main input[type="checkbox"]:checked::after,
+.step-main input[type="checkbox"]:checked::after,
+.setting-check input[type="checkbox"]:checked::after {
+  transform: translate(-50%, -50%) rotate(40deg) scale(1);
+  opacity: 1;
+}
+
 /* İlerleme Çubukları & Formlar (16px: iOS zoom engeli) */
 .progress-wrap { width: 100%; height: 7px; background: var(--card-2); border-radius: 99px; overflow: hidden; margin-top: 8px; }
 .progress-fill { height: 100%; border-radius: 99px; transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -379,7 +432,7 @@ input[type="text"], input[type="number"], input[type="time"], select {
 }
 input:focus, select:focus { border-color: var(--primary); }
 
-/* Görev Ekleme Satırı (Taşma ve yazı kesilmesi önlendi) */
+/* Görev Ekleme Satırı */
 .task-composer { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
 .task-controls-row {
   display: grid;
@@ -451,8 +504,8 @@ input:focus, select:focus { border-color: var(--primary); }
 /* Listeler & Görevler */
 .list-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .list-item:last-child { border-bottom: none; }
-.task-main { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; min-width: 0; }
-.task-main input { width: 19px; height: 19px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+.list-item.paused { opacity: 0.55; }
+.task-main { display: flex; align-items: center; gap: 11px; flex: 1; cursor: pointer; min-width: 0; }
 .task-text-wrap { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .task-text { font-size: 14.5px; font-weight: 500; word-break: break-word; }
 .task-main.done .task-text { text-decoration: line-through; color: var(--muted); }
@@ -500,17 +553,19 @@ input:focus, select:focus { border-color: var(--primary); }
 .preset-option-btn strong { font-size: 14px; color: var(--text); }
 .preset-option-btn span { font-size: 12px; color: var(--muted); }
 
-/* Gelişim: Yumuşak Kayan Odak Sayacı & Projeler */
+/* Segment Kontroller */
 .seg-control { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--card); border: 1px solid var(--border); padding: 4px; border-radius: 13px; }
-.card .seg-control { background: var(--input-bg); }
+.card .seg-control, .modal .seg-control { background: var(--input-bg); }
 .seg-btn { border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; padding: 8px 10px; border-radius: 9px; cursor: pointer; transition: 0.15s; }
 .seg-btn.active { background: var(--card-2); color: var(--text); }
 .seg-btn.active[data-mode="out"], .seg-btn.active[data-mode="sub"] { color: var(--red); }
 .seg-btn.active[data-mode="in"], .seg-btn.active[data-mode="add"], .seg-btn.active[data-sub="nutrition"], .seg-btn.active[data-sub="workout"] { color: var(--green); }
+.seg-btn.active[data-sub="tx"], .seg-btn.active[data-sub="plan"] { color: var(--amber); }
 
 .seg-compact { width: auto; min-width: 126px; padding: 3px; }
 .seg-compact .seg-btn { padding: 5px 9px; font-size: 11.5px; }
 
+/* Gelişim: Yumuşak Kayan Odak Sayacı & Projeler */
 .timer-project-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .timer-display { font-size: 44px; font-weight: 800; letter-spacing: -1.2px; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; padding: 6px 0 12px; }
 .timer-actions { display: flex; align-items: center; }
@@ -553,14 +608,13 @@ input:focus, select:focus { border-color: var(--primary); }
 .step-list { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 6px; }
 .step-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border); }
 .step-item:last-child { border-bottom: none; }
-.step-main { display: flex; align-items: center; gap: 9px; flex: 1; cursor: pointer; min-width: 0; }
-.step-main input { width: 17px; height: 17px; accent-color: var(--coral); cursor: pointer; flex-shrink: 0; }
+.step-main { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; min-width: 0; }
 .step-text { font-size: 13.5px; color: var(--text); word-break: break-word; }
 .step-main.done .step-text { text-decoration: line-through; color: var(--muted); }
 .step-add-row { display: flex; gap: 6px; margin-top: 10px; }
 .step-add-row input { padding: 8px 10px; font-size: 16px; }
 
-/* Bütçe */
+/* Sade Bütçe */
 .inline-edit-btn { background: var(--card-2); border: 1px solid var(--border); color: var(--amber); font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 99px; cursor: pointer; white-space: nowrap; }
 .inline-edit-btn:active { transform: scale(0.95); }
 
@@ -574,6 +628,8 @@ input:focus, select:focus { border-color: var(--primary); }
 .budget-mini-label { font-size: 11px; color: var(--muted); font-weight: 600; }
 .budget-mini-val { font-size: 13.5px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+.budget-cta-btn { width: 100%; margin-top: 12px; padding: 11px 14px; font-size: 13.5px; }
+
 .cat-item { margin-bottom: 10px; }
 .cat-item:last-child { margin-bottom: 0; }
 .cat-head { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; margin-bottom: 5px; }
@@ -583,8 +639,7 @@ input:focus, select:focus { border-color: var(--primary); }
 .cat-bar-fill { height: 100%; border-radius: 99px; transition: width 0.45s ease; }
 
 .tx-cat-badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--card-2); color: var(--muted); margin-right: 6px; }
-.setting-check { display: flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; user-select: none; }
-.setting-check input { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+.setting-check { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; user-select: none; }
 
 /* Tam Ekran KFlow AI */
 .app.ai-mode { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 0; }

@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#000000" id="metaThemeColor">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icon.png">
@@ -60,9 +60,8 @@
     </div>
 
     <main>
-      <!-- 1. ÖZET (HALKA + BENTO + HAFTALIK ÖZET + GÖREVLER) -->
+      <!-- 1. ÖZET -->
       <section id="today" class="screen active">
-        <!-- Pazar Akşamı / Haftalık Özet Kartı -->
         <div class="card weekly-card" id="weeklySummaryCard" hidden>
           <div class="card-header">
             <div class="card-title">Haftalık Özet · Son 7 Gün</div>
@@ -93,7 +92,6 @@
           </button>
         </div>
 
-        <!-- Dairesel İlerleme Halkası Kartı -->
         <div class="card hero-card">
           <div class="hero-ring-wrap">
             <svg class="score-ring" viewBox="0 0 112 112" aria-hidden="true">
@@ -124,9 +122,7 @@
           </div>
         </div>
 
-        <!-- 2 Sütunlu Bento Kartlar -->
         <div class="bento-grid">
-          <!-- Su Takibi -->
           <div class="bento-card">
             <div class="bento-top">
               <span class="bento-title" style="color:var(--green);">Su Takibi</span>
@@ -142,7 +138,6 @@
             </div>
           </div>
 
-          <!-- Beslenme -->
           <button type="button" class="bento-card clickable" data-click="jumpTab" data-tab="fitness">
             <div class="bento-top">
               <span class="bento-title" style="color:var(--primary);">Beslenme</span>
@@ -156,7 +151,6 @@
             <div class="bento-foot" id="cockpitProt">0 / 130g protein</div>
           </button>
 
-          <!-- Bütçe -->
           <button type="button" class="bento-card clickable" data-click="jumpTab" data-tab="budget">
             <div class="bento-top">
               <span class="bento-title" style="color:var(--amber);">Kalan Bütçe</span>
@@ -166,7 +160,6 @@
             <div class="bento-foot" id="cockpitSpent">0 harcandı</div>
           </button>
 
-          <!-- Odaklanma -->
           <button type="button" class="bento-card clickable" data-click="jumpTab" data-tab="growth">
             <div class="bento-top">
               <span class="bento-title" style="color:var(--coral);">Odaklanma</span>
@@ -177,7 +170,6 @@
           </button>
         </div>
 
-        <!-- Görevler & Zamanlı Rutinler -->
         <div class="card">
           <div class="card-header">
             <div class="card-title">Görevler &amp; Rutinler</div>
@@ -227,7 +219,6 @@
           <button type="button" class="inline-edit-btn" style="color:var(--green);" data-click="openProfile">Profil</button>
         </div>
 
-        <!-- 2A. BESLENME PANELİ -->
         <div id="fitnessNutritionPanel">
           <div class="card">
             <div class="card-title" style="margin-bottom:8px;">AI ile Yemek Hesapla</div>
@@ -281,7 +272,6 @@
           </div>
         </div>
 
-        <!-- 2B. ANTRENMAN & VÜCUT PANELİ -->
         <div id="fitnessWorkoutPanel" hidden>
           <div class="card">
             <div class="card-header">
@@ -375,12 +365,12 @@
         </div>
       </section>
 
-      <!-- 4. BÜTÇE -->
+      <!-- 4. SADE BÜTÇE & SABİT GİDERLER -->
       <section id="budget" class="screen">
         <div class="card">
           <div class="card-header" style="margin-bottom:4px;">
             <div class="card-title">Kalan Bütçe · <span id="budgetMonthLabel">Aralık</span></div>
-            <button type="button" class="inline-edit-btn" data-click="openIncomeModal">Gelir</button>
+            <button type="button" class="inline-edit-btn" data-click="openIncomeModal">Aylık Gelir</button>
           </div>
           <div class="budget-hero-val" id="remainingBudget">0 €</div>
           <div class="progress-wrap" style="margin-top:10px;">
@@ -388,11 +378,11 @@
           </div>
           <div class="budget-mini-grid">
             <button type="button" class="budget-mini-box clickable" data-click="openIncomeModal">
-              <span class="budget-mini-label">Aylık Gelir</span>
+              <span class="budget-mini-label">Gelir</span>
               <strong id="monthlyIncomeVal" class="budget-mini-val">0 €</strong>
             </button>
             <div class="budget-mini-box">
-              <span class="budget-mini-label">Harcanan</span>
+              <span class="budget-mini-label">Gider</span>
               <strong id="monthSpentVal" class="budget-mini-val" style="color:var(--red);">0 €</strong>
             </div>
             <div class="budget-mini-box">
@@ -400,43 +390,49 @@
               <strong id="totalSaved" class="budget-mini-val" style="color:var(--amber);">0 €</strong>
             </div>
           </div>
+          <button type="button" class="btn btn-amber budget-cta-btn" data-click="openTxModal">+ İşlem Ekle (Harcama / Gelir)</button>
         </div>
 
-        <div class="card">
-          <div class="seg-control">
-            <button type="button" class="seg-btn active" id="txModeOut" data-click="setTxMode" data-mode="out">− Harcama</button>
-            <button type="button" class="seg-btn" id="txModeIn" data-click="setTxMode" data-mode="in">+ Gelir</button>
+        <!-- Bütçe Alt Sekmeleri -->
+        <div class="seg-control" style="margin-bottom:12px;">
+          <button type="button" class="seg-btn active" id="budgetSubTx" data-click="setBudgetSub" data-sub="tx">Hareketler</button>
+          <button type="button" class="seg-btn" id="budgetSubPlan" data-click="setBudgetSub" data-sub="plan">Hedefler &amp; Sabitler</button>
+        </div>
+
+        <!-- 4A. HAREKETLER PANELİ -->
+        <div id="budgetTxPanel">
+          <div class="card" id="categoryCard" hidden>
+            <div class="card-title" style="margin-bottom:10px;">Aylık Harcama Dağılımı</div>
+            <div id="categoryBreakdown"></div>
           </div>
-          <div class="input-col">
-            <select id="txCategory" aria-label="Kategori"></select>
-            <div class="input-row" style="margin-top:0;">
-              <input type="text" id="txTitle" placeholder="Açıklama" data-keydown="addTx" style="flex:1.25;">
-              <input type="number" step="0.01" id="txAmount" placeholder="Tutar" data-keydown="addTx" style="flex:0.75;">
-              <button type="button" class="btn btn-primary" data-click="addTx">Ekle</button>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Son Hareketler</div>
+              <span class="muted-meta" id="txCountLabel">0 işlem</span>
             </div>
+            <div id="txList"></div>
           </div>
         </div>
 
-        <div class="card" id="categoryCard" hidden>
-          <div class="card-title" style="margin-bottom:10px;">Harcama Dağılımı</div>
-          <div id="categoryBreakdown"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-title" style="margin-bottom:8px;">Birikim Hedefleri</div>
-          <div id="goalList"></div>
-          <div class="input-col">
-            <input type="text" id="goalName" placeholder="Hedef adı (Örn: Yeni Laptop)" data-keydown="addGoal">
-            <div class="input-row" style="margin-top:0;">
-              <input type="number" id="goalTarget" placeholder="Hedef tutar" data-keydown="addGoal">
-              <button type="button" class="btn btn-amber" data-click="addGoal">Hedef Ekle</button>
+        <!-- 4B. HEDEFLER & SABİT GİDERLER PANELİ -->
+        <div id="budgetPlanPanel" hidden>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Sabit Aylık Giderler · <span id="fixedTotalLabel" style="color:var(--red);">0 €</span></div>
+              <button type="button" class="inline-edit-btn" data-click="openFixedModal">+ Sabit</button>
             </div>
+            <p class="card-desc">Kira, fatura, internet veya aboneliklerini bir kez ekle; her ay bütçenden otomatik düşsün.</p>
+            <div id="fixedList"></div>
           </div>
-        </div>
 
-        <div class="card">
-          <div class="card-title" style="margin-bottom:8px;">Son Hareketler</div>
-          <div id="txList"></div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Birikim Hedefleri</div>
+              <button type="button" class="inline-edit-btn" data-click="openGoalAddModal">+ Hedef</button>
+            </div>
+            <div id="goalList"></div>
+          </div>
         </div>
       </section>
 
@@ -664,6 +660,87 @@
     </div>
   </div>
 
+  <!-- YENİ İŞLEM (HARCAMA / GELİR) MODALI -->
+  <div class="modal-backdrop" id="txModal" data-click="txBackdrop">
+    <div class="modal">
+      <div class="card-header">
+        <strong style="font-size:15px;">İşlem Ekle</strong>
+        <button type="button" class="mini-icon-btn" data-click="closeTxModal">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <div class="seg-control" style="margin-bottom:10px;">
+        <button type="button" class="seg-btn active" id="txModeOut" data-click="setTxMode" data-mode="out">− Harcama</button>
+        <button type="button" class="seg-btn" id="txModeIn" data-click="setTxMode" data-mode="in">+ Gelir</button>
+      </div>
+      <div class="input-col" style="margin-top:0;">
+        <div>
+          <label class="field-label">Kategori</label>
+          <select id="txCategory" aria-label="Kategori"></select>
+        </div>
+        <div>
+          <label class="field-label">Tutar</label>
+          <input type="number" step="0.01" id="txAmount" placeholder="Örn: 25" data-keydown="addTx">
+        </div>
+        <div>
+          <label class="field-label">Açıklama (isteğe bağlı)</label>
+          <input type="text" id="txTitle" placeholder="Örn: Market, Elektrik, Ayakkabı" data-keydown="addTx">
+        </div>
+        <button type="button" class="btn btn-amber" data-click="addTx">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SABİT AYLIK GİDER MODALI -->
+  <div class="modal-backdrop" id="fixedModal" data-click="fixedBackdrop">
+    <div class="modal">
+      <div class="card-header">
+        <strong style="font-size:15px;">Sabit Aylık Gider</strong>
+        <button type="button" class="mini-icon-btn" data-click="closeFixedModal">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <div class="input-col" style="margin-top:0;">
+        <div>
+          <label class="field-label">Kategori</label>
+          <select id="fixedCategory" aria-label="Sabit gider kategorisi"></select>
+        </div>
+        <div>
+          <label class="field-label">Gider Adı</label>
+          <input type="text" id="fixedTitle" placeholder="Örn: Kira, İnternet, Spor Salonu" data-keydown="addFixedExpense">
+        </div>
+        <div>
+          <label class="field-label">Aylık Tutar</label>
+          <input type="number" step="0.01" id="fixedAmount" placeholder="Örn: 40" data-keydown="addFixedExpense">
+        </div>
+        <button type="button" class="btn btn-primary" data-click="addFixedExpense">Sabit Gider Ekle</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- YENİ BİRİKİM HEDEFİ MODALI -->
+  <div class="modal-backdrop" id="goalAddModal" data-click="goalAddBackdrop">
+    <div class="modal">
+      <div class="card-header">
+        <strong style="font-size:15px;">Yeni Birikim Hedefi</strong>
+        <button type="button" class="mini-icon-btn" data-click="closeGoalAddModal">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <div class="input-col" style="margin-top:0;">
+        <div>
+          <label class="field-label">Hedef Adı</label>
+          <input type="text" id="goalName" placeholder="Örn: Yeni Laptop, Tatil" data-keydown="addGoal">
+        </div>
+        <div>
+          <label class="field-label">Hedef Tutar</label>
+          <input type="number" step="0.01" id="goalTarget" placeholder="Örn: 1200" data-keydown="addGoal">
+        </div>
+        <button type="button" class="btn btn-amber" data-click="addGoal">Hedefi Oluştur</button>
+      </div>
+    </div>
+  </div>
+
   <!-- AYLIK GELİR MODALI -->
   <div class="modal-backdrop" id="incomeModal" data-click="incomeBackdrop">
     <div class="modal">
@@ -706,6 +783,6 @@
 
   <p id="saveWarning" role="alert" hidden>Tarayıcı kaydı yapılamadı. Kapatmadan önce Ayarlar’dan yedek indir.</p>
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

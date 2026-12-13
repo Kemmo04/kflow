@@ -284,6 +284,7 @@ const defaultData = {
   settings: { theme: 'dark', waterGoal: 10, calGoal: 2200, protGoal: 130, currency: '€', sound: true },
   profile: { age: '', gender: 'male', height: '', weight: '', goal: 'recomp', workoutsPerWeek: 4 },
   monthlyIncome: 0,
+  fixedExpenses: [],
   routines: [
     { id: 101, text: 'Sabah yüz yıkama & bakım', time: '09:00', repeat: 'daily' },
     { id: 102, text: 'İngilizce pratiği', time: '', repeat: 'daily' },
@@ -343,6 +344,14 @@ function validateData(input) {
   check(typeof cfg.sound === 'boolean');
   check(number(value.monthlyIncome) && value.monthlyIncome >= 0);
   for (const key of ['waterGoal', 'calGoal', 'protGoal']) check(number(cfg[key]) && cfg[key] > 0);
+
+  rows(value.fixedExpenses ??= [], {
+    title: string,
+    amount: x => number(x) && x > 0,
+    category: optString,
+    active: x => x == null || typeof x === 'boolean'
+  });
+  for (const f of value.fixedExpenses) f.active ??= true;
 
   rows(value.routines, { text: string, time });
   for (const r of value.routines) {
@@ -453,6 +462,7 @@ let selectedWeekdays = new Set();
 let activeGoalId = null;
 let goalModalMode = 'add';
 let txMode = 'out';
+let budgetSubTab = 'tx';
 let fitnessSubTab = 'nutrition';
 let selectedWorkoutDay = new Date().getDay();
 let currentMealImageBase64 = null;
@@ -1434,24 +1444,41 @@ function deleteProjectStep(projectId, stepId) {
   saveData();
 }
 
-// --- BÜTÇE & BAĞLI KASA ---
+// --- SADE BÜTÇE, BAĞLI KASA & SABİT AYLIK GİDERLER ---
 function calcMonthBudget(monthKey) {
   const todayMonthKey = getDateKey().slice(0, 7);
   const monthTxs = data.transactions.filter(tx => (tx.month || todayMonthKey) === monthKey);
   const extraIn = monthTxs.filter(tx => tx.type === 'in').reduce((s, tx) => s + tx.amount, 0);
-  const monthOut = monthTxs.filter(tx => tx.type === 'out').reduce((s, tx) => s + tx.amount, 0);
+  const txOut = monthTxs.filter(tx => tx.type === 'out').reduce((s, tx) => s + tx.amount, 0);
+  const activeFixed = (data.fixedExpenses || []).filter(f => f.active !== false);
+  const fixedOut = round2(activeFixed.reduce((s, f) => s + f.amount, 0));
   const baseIncome = Number(data.monthlyIncome) || 0;
-  const totalIn = baseIncome + extraIn;
-  return { monthTxs, baseIncome, totalIn, monthOut: round2(monthOut), remaining: round2(totalIn - monthOut) };
+  const totalIn = round2(baseIncome + extraIn);
+  const monthOut = round2(txOut + fixedOut);
+  return { monthTxs, activeFixed, fixedOut, baseIncome, totalIn, monthOut, remaining: round2(totalIn - monthOut) };
 }
 
 function populateCategorySelect() {
   const sel = document.getElementById('txCategory');
-  if (!sel) return;
-  const list = txMode === 'in' ? INCOME_CATS : EXPENSE_CATS;
-  const current = sel.value;
-  sel.innerHTML = list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-  if (list.includes(current)) sel.value = current;
+  if (sel) {
+    const list = txMode === 'in' ? INCOME_CATS : EXPENSE_CATS;
+    const current = sel.value;
+    sel.innerHTML = list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    if (list.includes(current)) sel.value = current;
+  }
+  const fixedSel = document.getElementById('fixedCategory');
+  if (fixedSel && fixedSel.options.length === 0) {
+    fixedSel.innerHTML = EXPENSE_CATS.filter(c => c !== 'Birikim Aktarımı')
+      .map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  }
+}
+
+function setBudgetSub(sub) {
+  budgetSubTab = sub === 'plan' ? 'plan' : 'tx';
+  document.getElementById('budgetSubTx').classList.toggle('active', budgetSubTab === 'tx');
+  document.getElementById('budgetSubPlan').classList.toggle('active', budgetSubTab === 'plan');
+  document.getElementById('budgetTxPanel').hidden = budgetSubTab !== 'tx';
+  document.getElementById('budgetPlanPanel').hidden = budgetSubTab !== 'plan';
 }
 
 function setTxMode(mode) {
@@ -1459,6 +1486,58 @@ function setTxMode(mode) {
   document.getElementById('txModeOut').classList.toggle('active', txMode === 'out');
   document.getElementById('txModeIn').classList.toggle('active', txMode === 'in');
   populateCategorySelect();
+}
+
+function openTxModal() {
+  setTxMode('out');
+  document.getElementById('txAmount').value = '';
+  document.getElementById('txTitle').value = '';
+  document.getElementById('txModal').classList.add('open');
+  setTimeout(() => document.getElementById('txAmount').focus(), 100);
+}
+
+function openFixedModal() {
+  populateCategorySelect();
+  document.getElementById('fixedTitle').value = '';
+  document.getElementById('fixedAmount').value = '';
+  document.getElementById('fixedModal').classList.add('open');
+  setTimeout(() => document.getElementById('fixedTitle').focus(), 100);
+}
+
+function addFixedExpense() {
+  const category = document.getElementById('fixedCategory').value || 'Fatura (Elektrik/Su/İnt)';
+  const title = document.getElementById('fixedTitle').value.trim();
+  const amount = parseFloat(document.getElementById('fixedAmount').value);
+  if (!title || !Number.isFinite(amount) || amount <= 0) return showToast('Gider adı ve aylık tutarını gir.');
+  data.fixedExpenses.push({ id: Date.now(), title, amount: round2(amount), category, active: true });
+  closeModal('fixedModal');
+  budgetAnimPending = true;
+  playSound('cashOut');
+  saveData();
+  showToast(`Sabit gider eklendi: ${title}`);
+}
+
+function toggleFixedExpense(id) {
+  const f = data.fixedExpenses.find(x => x.id === id);
+  if (!f) return;
+  f.active = f.active === false;
+  budgetAnimPending = true;
+  playSound('pop');
+  saveData();
+}
+
+function deleteFixedExpense(id) {
+  if (!confirm('Bu sabit aylık gider silinsin mi?')) return;
+  data.fixedExpenses = data.fixedExpenses.filter(f => f.id !== id);
+  budgetAnimPending = true;
+  saveData();
+}
+
+function openGoalAddModal() {
+  document.getElementById('goalName').value = '';
+  document.getElementById('goalTarget').value = '';
+  document.getElementById('goalAddModal').classList.add('open');
+  setTimeout(() => document.getElementById('goalName').focus(), 100);
 }
 
 function openIncomeModal() {
@@ -1483,10 +1562,10 @@ function addGoal() {
   const target = parseFloat(document.getElementById('goalTarget').value);
   if (!name || !Number.isFinite(target) || target <= 0) return showToast('Hedef adı ve tutarını gir.');
   data.goals.push({ id: Date.now(), name, saved: 0, target: round2(target) });
-  document.getElementById('goalName').value = '';
-  document.getElementById('goalTarget').value = '';
+  closeModal('goalAddModal');
   playSound('pop');
   saveData();
+  showToast(`Hedef oluşturuldu: ${name}`);
 }
 
 function setGoalMode(mode) {
@@ -1581,8 +1660,7 @@ function addTx() {
     date: dateStr,
     month: selectedDate.slice(0, 7)
   });
-  document.getElementById('txTitle').value = '';
-  document.getElementById('txAmount').value = '';
+  closeModal('txModal');
   budgetAnimPending = true;
   playSound(txMode === 'in' ? 'cashIn' : 'cashOut');
   saveData();
@@ -1761,7 +1839,6 @@ function renderAll() {
 let previousTasks = null;
 
 function renderToday(day, cur) {
-  // Haftalık Özet Kartı
   const wkCard = document.getElementById('weeklySummaryCard');
   wkCard.hidden = !weeklySummaryOpen;
   if (weeklySummaryOpen) {
@@ -1772,7 +1849,6 @@ function renderToday(day, cur) {
     document.getElementById('wkBudgetPct').textContent = `%${wk.budgetPct}`;
   }
 
-  // Dairesel Skor Halkası
   const score = calcDayScore(selectedDate);
   animateNumber(document.getElementById('dailyPercent'), score, v => `${Math.round(v)}%`, { duration: 650 });
   const ring = document.getElementById('dailyRingCircle');
@@ -1789,12 +1865,10 @@ function renderToday(day, cur) {
   document.getElementById('heroWater').textContent = `${day.water}/${data.settings.waterGoal}`;
   document.getElementById('heroCal').textContent = `${day.calories} kcal`;
 
-  // Bento: Su
   document.getElementById('waterVal').textContent = day.water;
   document.getElementById('waterGoalBadge').textContent = `/ ${data.settings.waterGoal}`;
   document.getElementById('waterBar').style.width = Math.min(100, (day.water / data.settings.waterGoal) * 100) + '%';
 
-  // Bento: Beslenme
   const remCal = data.settings.calGoal - day.calories;
   const calEl = document.getElementById('cockpitCal');
   calEl.textContent = remCal >= 0 ? String(remCal) : `+${Math.abs(remCal)}`;
@@ -1803,18 +1877,15 @@ function renderToday(day, cur) {
   document.getElementById('cockpitCalBar').style.width = Math.min(100, (day.calories / data.settings.calGoal) * 100) + '%';
   document.getElementById('cockpitProt').textContent = `${day.protein} / ${data.settings.protGoal}g protein`;
 
-  // Bento: Bütçe
   const bud = calcMonthBudget(selectedDate.slice(0, 7));
   const budEl = document.getElementById('cockpitBudget');
   budEl.textContent = `${fmtNum(bud.remaining)} ${cur}`;
   budEl.style.color = bud.remaining < 0 ? 'var(--red)' : 'var(--text)';
   document.getElementById('cockpitSpent').textContent = `${fmtNum(bud.monthOut)} ${cur} harcandı`;
 
-  // Bento: Odaklanma
   document.getElementById('cockpitFocus').textContent = fmtMinutes(day.focusMinutes || 0);
   document.getElementById('cockpitProjects').textContent = `${data.projects.length} aktif proje`;
 
-  // Görevler & Zamanlı Rutinler
   const hasPending = day.tasks.some(t => !t.done);
   document.getElementById('carryOverBtn').hidden = !hasPending;
 
@@ -2030,13 +2101,14 @@ function renderGrowth() {
 
 function renderBudget(cur) {
   populateCategorySelect();
+  setBudgetSub(budgetSubTab);
 
   const dObj = parseDateKey(selectedDate);
   const monthKey = selectedDate.slice(0, 7);
   const monthLabel = dObj.toLocaleDateString('tr-TR', { month: 'long' });
   document.getElementById('budgetMonthLabel').textContent = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
 
-  const { monthTxs, baseIncome, totalIn, monthOut, remaining } = calcMonthBudget(monthKey);
+  const { monthTxs, activeFixed, fixedOut, totalIn, monthOut, remaining } = calcMonthBudget(monthKey);
   const totalSaved = round2(data.goals.reduce((sum, g) => sum + g.saved, 0));
 
   const dur = budgetAnimPending ? 1100 : 650;
@@ -2045,7 +2117,7 @@ function renderBudget(cur) {
   const remEl = document.getElementById('remainingBudget');
   remEl.classList.toggle('negative', remaining < 0);
   animateNumber(remEl, remaining, v => `${fmtNum(v)} ${cur}`, { duration: dur });
-  animateNumber(document.getElementById('monthlyIncomeVal'), baseIncome, v => `${fmtNum(v)} ${cur}`, { duration: dur });
+  animateNumber(document.getElementById('monthlyIncomeVal'), totalIn, v => `${fmtNum(v)} ${cur}`, { duration: dur });
   animateNumber(document.getElementById('monthSpentVal'), monthOut, v => `${fmtNum(v)} ${cur}`, { duration: dur });
   animateNumber(document.getElementById('totalSaved'), totalSaved, v => `${fmtNum(v)} ${cur}`, { duration: dur });
 
@@ -2054,11 +2126,16 @@ function renderBudget(cur) {
   spendBar.style.width = `${spendPct}%`;
   spendBar.style.background = spendPct >= 85 ? 'var(--red)' : (spendPct >= 60 ? 'var(--amber)' : 'var(--green)');
 
+  // Kategori Dağılımı (İşlemler + Aktif Sabit Giderler)
   const catTotals = {};
   for (const tx of monthTxs) {
     if (tx.type !== 'out') continue;
     const cat = tx.category || 'Diğer';
     catTotals[cat] = round2((catTotals[cat] || 0) + tx.amount);
+  }
+  for (const f of activeFixed) {
+    const cat = f.category || 'Diğer';
+    catTotals[cat] = round2((catTotals[cat] || 0) + f.amount);
   }
   const catEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
   const catCard = document.getElementById('categoryCard');
@@ -2083,28 +2160,10 @@ function renderBudget(cur) {
     }).join('');
   }
 
-  const goalList = document.getElementById('goalList');
-  goalList.innerHTML = data.goals.length === 0 ? '<div class="empty-msg">Henüz birikim hedefi eklenmedi.</div>' : data.goals.map(g => {
-    const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
-    return `
-      <div style="padding:12px 0; border-bottom:1px solid var(--border);">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
-          <div style="min-width:0;">
-            <strong style="font-size:14px;">${esc(g.name)}</strong>
-            <div style="font-size:12px; color:var(--muted);">${fmtNum(g.saved)} ${cur} / ${fmtNum(g.target)} ${cur} (%${pct})</div>
-          </div>
-          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-            <button type="button" class="btn btn-amber btn-sm" data-click="openMoneyModal" data-id="${g.id}">± Para</button>
-            <button type="button" class="mini-icon-btn danger" aria-label="Hedefi sil" data-click="deleteGoal" data-id="${g.id}">${ICONS.trash}</button>
-          </div>
-        </div>
-        <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:var(--amber);"></div></div>
-      </div>
-    `;
-  }).join('');
-
+  // Son Hareketler
+  document.getElementById('txCountLabel').textContent = `${monthTxs.length} işlem`;
   const txList = document.getElementById('txList');
-  txList.innerHTML = monthTxs.length === 0 ? '<div class="empty-msg">Bu ay için gelir veya harcama kaydı yok.</div>' : monthTxs.map(tx => `
+  txList.innerHTML = monthTxs.length === 0 ? '<div class="empty-msg">Bu ay için harcama veya gelir kaydı yok.</div>' : monthTxs.map(tx => `
     <div class="list-item">
       <div style="min-width:0;">
         <div style="font-size:13.5px; font-weight:600; word-break:break-word;">${esc(tx.title)}</div>
@@ -2114,12 +2173,59 @@ function renderBudget(cur) {
       </div>
       <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
         <strong style="font-size:14px; color:${tx.type === 'in' ? 'var(--green)' : 'var(--red)'};">
-          ${tx.type === 'in' ? '+' : '-'}${fmtNum(tx.amount)} ${cur}
+          ${tx.type === 'in' ? '+' : '−'}${fmtNum(tx.amount)} ${cur}
         </strong>
         <button type="button" class="mini-icon-btn danger" aria-label="İşlemi sil" data-click="deleteTx" data-id="${tx.id}">${ICONS.x}</button>
       </div>
     </div>
   `).join('');
+
+  // Sabit Aylık Giderler
+  document.getElementById('fixedTotalLabel').textContent = `${fmtNum(fixedOut)} ${cur}`;
+  const fixedList = document.getElementById('fixedList');
+  fixedList.innerHTML = data.fixedExpenses.length === 0
+    ? '<div class="empty-msg">Henüz sabit gider yok. Sağ üstteki + Sabit ile ekleyebilirsin.</div>'
+    : data.fixedExpenses.map(f => {
+      const active = f.active !== false;
+      return `
+        <div class="list-item ${active ? '' : 'paused'}">
+          <label class="task-main">
+            <input type="checkbox" ${active ? 'checked' : ''} data-change="toggleFixedExpense" data-id="${f.id}">
+            <div class="task-text-wrap">
+              <span class="task-text">${esc(f.title)}</span>
+              <div style="font-size:11px; color:var(--muted);">${esc(f.category || 'Diğer')}${active ? ' · Her ay aktif' : ' · Duraklatıldı'}</div>
+            </div>
+          </label>
+          <div class="row-actions">
+            <strong style="font-size:13.5px; color:${active ? 'var(--red)' : 'var(--muted)'}; margin-right:2px;">−${fmtNum(f.amount)} ${cur}</strong>
+            <button type="button" class="mini-icon-btn danger" aria-label="Sabit gideri sil" data-click="deleteFixedExpense" data-id="${f.id}">${ICONS.trash}</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+  // Birikim Hedefleri
+  const goalList = document.getElementById('goalList');
+  goalList.innerHTML = data.goals.length === 0
+    ? '<div class="empty-msg">Henüz birikim hedefi yok. Sağ üstteki + Hedef ile ekleyebilirsin.</div>'
+    : data.goals.map(g => {
+      const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+      return `
+        <div style="padding:12px 0; border-bottom:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
+            <div style="min-width:0;">
+              <strong style="font-size:14px;">${esc(g.name)}</strong>
+              <div style="font-size:12px; color:var(--muted);">${fmtNum(g.saved)} ${cur} / ${fmtNum(g.target)} ${cur} (%${pct})</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+              <button type="button" class="btn btn-amber btn-sm" data-click="openMoneyModal" data-id="${g.id}">± Para</button>
+              <button type="button" class="mini-icon-btn danger" aria-label="Hedefi sil" data-click="deleteGoal" data-id="${g.id}">${ICONS.trash}</button>
+            </div>
+          </div>
+          <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:var(--amber);"></div></div>
+        </div>
+      `;
+    }).join('');
 }
 
 const controls = {
@@ -2178,6 +2284,19 @@ const controls = {
   addProjectStep: el => addProjectStep(Number(el.dataset.pid)),
   toggleProjectStep: el => toggleProjectStep(Number(el.dataset.pid), Number(el.dataset.sid)),
   deleteProjectStep: el => deleteProjectStep(Number(el.dataset.pid), Number(el.dataset.sid)),
+  setBudgetSub: el => setBudgetSub(el.dataset.sub),
+  openTxModal: () => openTxModal(),
+  txBackdrop: (el, event) => { if (event.target === el) closeModal('txModal'); },
+  closeTxModal: () => closeModal('txModal'),
+  openFixedModal: () => openFixedModal(),
+  fixedBackdrop: (el, event) => { if (event.target === el) closeModal('fixedModal'); },
+  closeFixedModal: () => closeModal('fixedModal'),
+  addFixedExpense: () => addFixedExpense(),
+  toggleFixedExpense: el => toggleFixedExpense(Number(el.dataset.id)),
+  deleteFixedExpense: el => deleteFixedExpense(Number(el.dataset.id)),
+  openGoalAddModal: () => openGoalAddModal(),
+  goalAddBackdrop: (el, event) => { if (event.target === el) closeModal('goalAddModal'); },
+  closeGoalAddModal: () => closeModal('goalAddModal'),
   openIncomeModal: () => openIncomeModal(),
   incomeBackdrop: (el, event) => { if (event.target === el) closeModal('incomeModal'); },
   closeIncome: () => closeModal('incomeModal'),
