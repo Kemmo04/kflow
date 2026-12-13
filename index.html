@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#000000" id="metaThemeColor">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="stylesheet" href="style.css?v=10">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <link rel="stylesheet" href="style.css?v=11">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
@@ -34,7 +34,7 @@
         <button type="button" class="icon-btn" title="Açık / Koyu Tema" aria-label="Tema" data-click="toggleTheme">
           <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="themeIcon"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
         </button>
-        <button type="button" class="avatar-btn" title="Profil &amp; Ayarlar" aria-label="Profil ve Ayarlar" data-click="openSettings">
+        <button type="button" class="avatar-btn" id="avatarBtn" title="Profil &amp; Ayarlar" aria-label="Profil ve Ayarlar" data-click="openSettings">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg>
         </button>
       </div>
@@ -192,7 +192,7 @@
 
             <div id="repeatIntervalRow" class="repeat-subrow" hidden>
               <span data-i18n="every">Her</span>
-              <input type="number" id="repeatIntervalDays" min="2" max="90" value="4" style="max-width:68px; text-align:center;">
+              <input type="number" inputmode="numeric" pattern="[0-9]*" id="repeatIntervalDays" min="2" max="90" value="4" style="max-width:68px; text-align:center;">
               <span data-i18n="daysRepeat">günde bir tekrarla</span>
             </div>
 
@@ -259,8 +259,8 @@
             <div class="input-col">
               <input type="text" id="manualMealName" data-i18n-ph="manualMealPh" placeholder="Öğün adı (Örn: Tavuklu pilav)" data-keydown="addMacro">
               <div class="input-row" style="margin-top:0;">
-                <input type="number" id="calInput" data-i18n-ph="calPh" placeholder="Kalori (kcal)" data-keydown="addMacro">
-                <input type="number" id="protInput" data-i18n-ph="protPh" placeholder="Protein (g)" data-keydown="addMacro">
+                <input type="number" inputmode="numeric" pattern="[0-9]*" id="calInput" data-i18n-ph="calPh" placeholder="Kalori (kcal)" data-keydown="addMacro">
+                <input type="number" inputmode="numeric" pattern="[0-9]*" id="protInput" data-i18n-ph="protPh" placeholder="Protein (g)" data-keydown="addMacro">
                 <button type="button" class="btn btn-green" data-click="addMacro" data-i18n="add">Ekle</button>
               </div>
             </div>
@@ -316,7 +316,7 @@
             </div>
             <div id="weightChart" class="weight-bars"></div>
             <div class="input-row">
-              <input type="number" step="0.1" id="weightInput" data-i18n-ph="weightPh" placeholder="Güncel kilo (Örn: 73.5)" data-keydown="saveWeight">
+              <input type="number" inputmode="decimal" step="0.1" id="weightInput" data-i18n-ph="weightPh" placeholder="Güncel kilo (Örn: 73.5)" data-keydown="saveWeight">
               <button type="button" class="btn btn-primary" data-click="saveWeight" data-i18n="save">Kaydet</button>
             </div>
           </div>
@@ -348,14 +348,13 @@
           </div>
           <div class="timer-display" id="timerDisplay">25:00</div>
 
-          <!-- Ayarlanabilir Süre Seçici -->
           <div class="timer-preset-row" id="timerPresetRow">
             <button type="button" class="timer-chip" data-click="setFocusDuration" data-min="15">15</button>
             <button type="button" class="timer-chip active" data-click="setFocusDuration" data-min="25">25</button>
             <button type="button" class="timer-chip" data-click="setFocusDuration" data-min="45">45</button>
             <button type="button" class="timer-chip" data-click="setFocusDuration" data-min="60">60</button>
             <div class="timer-custom-wrap">
-              <input type="number" id="customTimerMin" min="1" max="180" value="25" aria-label="Dakika" data-change="setCustomTimerMin" data-keydown="setCustomTimerMin">
+              <input type="number" inputmode="numeric" pattern="[0-9]*" id="customTimerMin" min="1" max="180" value="25" aria-label="Dakika" data-change="setCustomTimerMin" data-keydown="setCustomTimerMin">
               <span id="customTimerUnit">dk</span>
             </div>
           </div>
@@ -541,6 +540,7 @@
       </div>
       <div class="input-col">
         <button type="button" class="btn btn-ai" data-click="openProfileFromSettings" data-i18n="profileBtn">Kişisel Profil &amp; Akıllı Hedefler</button>
+        <button type="button" class="btn btn-ghost" id="cloudSettingsBtn" data-click="openCloudFromSettings">Bulut Senkronizasyonu (Supabase)</button>
         <div>
           <label class="field-label" data-i18n="languageLbl">Dil / Language</label>
           <select id="setLang">
@@ -552,16 +552,16 @@
         </div>
         <div>
           <label class="field-label" data-i18n="waterGoalLbl">Günlük Su Hedefi (Bardak)</label>
-          <input type="number" id="setWaterGoal" min="1" max="30">
+          <input type="number" inputmode="numeric" pattern="[0-9]*" id="setWaterGoal" min="1" max="30">
         </div>
         <div style="display:flex; gap:8px;">
           <div style="flex:1;">
             <label class="field-label" data-i18n="calGoalLbl">Kalori Hedefi</label>
-            <input type="number" id="setCalGoal">
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="setCalGoal">
           </div>
           <div style="flex:1;">
             <label class="field-label" data-i18n="protGoalLbl">Protein (g)</label>
-            <input type="number" id="setProtGoal">
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="setProtGoal">
           </div>
         </div>
         <div>
@@ -577,6 +577,7 @@
           <input type="checkbox" id="setSound">
           <span data-i18n="soundLbl">Ses efektleri</span>
         </label>
+        <button type="button" class="btn btn-ghost" id="notifBtn" data-click="requestNotifications">Bildirimleri Aç</button>
         <button type="button" class="btn btn-primary" data-click="saveSettings" data-i18n="save">Kaydet</button>
         <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:6px;">
           <label class="field-label" data-i18n="backupLbl">Veri Yedekleme</label>
@@ -587,6 +588,63 @@
               <input type="file" accept=".json" style="display:none;" data-change="importBackup">
             </label>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULUT HESABI & SENKRONİZASYON (SUPABASE) MODALI -->
+  <div class="modal-backdrop" id="cloudModal" data-click="cloudBackdrop">
+    <div class="modal">
+      <div class="card-header">
+        <strong style="font-size:16px;" id="cloudModalTitle">Bulut Senkronizasyonu</strong>
+        <button type="button" class="mini-icon-btn" data-click="closeCloudModal">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <div class="cloud-status-pill" id="cloudStatusText">Yerel mod (bağlı değil)</div>
+
+      <div class="input-col" style="margin-top:10px;">
+        <details class="cloud-config-details" id="cloudConfigDetails">
+          <summary id="cloudConfigSummary">Supabase Bağlantı Ayarları</summary>
+          <div class="input-col" style="margin-top:8px;">
+            <div>
+              <label class="field-label">Project URL</label>
+              <input type="text" id="cloudUrlInput" placeholder="https://xxxx.supabase.co">
+            </div>
+            <div>
+              <label class="field-label">Anon Public Key</label>
+              <input type="text" id="cloudKeyInput" placeholder="eyJhbGci...">
+            </div>
+          </div>
+        </details>
+
+        <div id="cloudAuthSection" class="input-col" style="margin-top:4px;">
+          <div>
+            <label class="field-label" id="cloudEmailLbl">E-posta</label>
+            <input type="email" id="cloudEmailInput" placeholder="ornek@mail.com" autocomplete="email">
+          </div>
+          <div>
+            <label class="field-label" id="cloudPassLbl">Şifre</label>
+            <input type="password" id="cloudPassInput" placeholder="••••••••" autocomplete="current-password">
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-primary" style="flex:1;" id="cloudSignInBtn" data-click="cloudSignIn">Giriş Yap</button>
+            <button type="button" class="btn btn-ghost" style="flex:1;" id="cloudSignUpBtn" data-click="cloudSignUp">Kayıt Ol</button>
+          </div>
+        </div>
+
+        <div id="cloudConnectedSection" class="input-col" style="margin-top:4px;" hidden>
+          <div class="profile-preview-box" id="cloudUserEmail"></div>
+          <label class="setting-check">
+            <input type="checkbox" id="cloudAutoSync" data-change="toggleCloudAutoSync">
+            <span id="cloudAutoSyncLbl">Değişiklikleri otomatik eşitle</span>
+          </label>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-primary" style="flex:1;" id="cloudPushBtn" data-click="cloudPush">Buluta Kaydet</button>
+            <button type="button" class="btn btn-ghost" style="flex:1;" id="cloudPullBtn" data-click="cloudPull">Buluttan Çek</button>
+          </div>
+          <button type="button" class="btn btn-ghost" id="cloudSignOutBtn" data-click="cloudSignOut">Çıkış Yap</button>
         </div>
       </div>
     </div>
@@ -605,7 +663,7 @@
         <div style="display:flex; gap:8px;">
           <div style="flex:1;">
             <label class="field-label" data-i18n="ageLbl">Yaş</label>
-            <input type="number" id="profAge" min="12" max="90" placeholder="22" data-input="updateProfilePreview">
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="profAge" min="12" max="90" placeholder="22" data-input="updateProfilePreview">
           </div>
           <div style="flex:1;">
             <label class="field-label" data-i18n="genderLbl">Cinsiyet</label>
@@ -618,11 +676,11 @@
         <div style="display:flex; gap:8px;">
           <div style="flex:1;">
             <label class="field-label" data-i18n="heightLbl">Boy (cm)</label>
-            <input type="number" id="profHeight" min="120" max="230" placeholder="175" data-input="updateProfilePreview">
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="profHeight" min="120" max="230" placeholder="175" data-input="updateProfilePreview">
           </div>
           <div style="flex:1;">
             <label class="field-label" data-i18n="weightLbl">Kilo (kg)</label>
-            <input type="number" step="0.1" id="profWeight" min="35" max="220" placeholder="73" data-input="updateProfilePreview">
+            <input type="number" inputmode="decimal" step="0.1" id="profWeight" min="35" max="220" placeholder="73" data-input="updateProfilePreview">
           </div>
         </div>
         <div style="display:flex; gap:8px;">
@@ -699,7 +757,7 @@
         </div>
         <div>
           <label class="field-label" data-i18n="amountLbl">Tutar</label>
-          <input type="number" step="0.01" id="txAmount" placeholder="25" data-keydown="addTx">
+          <input type="number" inputmode="decimal" step="0.01" id="txAmount" placeholder="25" data-keydown="addTx">
         </div>
         <div>
           <label class="field-label" data-i18n="descOptLbl">Açıklama (isteğe bağlı)</label>
@@ -730,7 +788,7 @@
         </div>
         <div>
           <label class="field-label" data-i18n="fixedAmtLbl">Aylık Tutar</label>
-          <input type="number" step="0.01" id="fixedAmount" placeholder="40" data-keydown="addFixedExpense">
+          <input type="number" inputmode="decimal" step="0.01" id="fixedAmount" placeholder="40" data-keydown="addFixedExpense">
         </div>
         <button type="button" class="btn btn-primary" data-click="addFixedExpense" data-i18n="addFixedSubmit">Sabit Gider Ekle</button>
       </div>
@@ -753,7 +811,7 @@
         </div>
         <div>
           <label class="field-label" data-i18n="goalTargetLbl">Hedef Tutar</label>
-          <input type="number" step="0.01" id="goalTarget" placeholder="1200" data-keydown="addGoal">
+          <input type="number" inputmode="decimal" step="0.01" id="goalTarget" placeholder="1200" data-keydown="addGoal">
         </div>
         <button type="button" class="btn btn-amber" data-click="addGoal" data-i18n="createGoalBtn">Hedefi Oluştur</button>
       </div>
@@ -770,7 +828,7 @@
         </button>
       </div>
       <div class="input-row">
-        <input type="number" step="0.01" id="monthlyIncomeInput" placeholder="1500" data-keydown="saveMonthlyIncome">
+        <input type="number" inputmode="decimal" step="0.01" id="monthlyIncomeInput" placeholder="1500" data-keydown="saveMonthlyIncome">
         <button type="button" class="btn btn-amber" data-click="saveMonthlyIncome" data-i18n="save">Kaydet</button>
       </div>
     </div>
@@ -790,7 +848,7 @@
         <button type="button" class="seg-btn" id="goalModeSub" data-click="setGoalMode" data-mode="sub" data-i18n="subMode">− Çıkar</button>
       </div>
       <div class="input-row">
-        <input type="number" step="0.01" min="0" id="moneyDeltaInput" placeholder="50" data-keydown="confirmAddMoney">
+        <input type="number" inputmode="decimal" step="0.01" min="0" id="moneyDeltaInput" placeholder="50" data-keydown="confirmAddMoney">
         <button type="button" class="btn btn-amber" data-click="confirmAddMoney" data-i18n="confirm">Onayla</button>
       </div>
       <label class="setting-check" style="margin-top:10px;">
@@ -802,7 +860,7 @@
 
   <p id="saveWarning" role="alert" data-i18n="saveWarning" hidden>Tarayıcı kaydı yapılamadı. Kapatmadan önce Ayarlar’dan yedek indir.</p>
   <div class="toast" id="toast" role="status"></div>
-  <script src="lang.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="lang.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

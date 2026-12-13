@@ -1,5 +1,6 @@
 const V2_KEY = 'kflow_data_v2';
 const V1_KEY = 'kflow_data_v1';
+const CLOUD_KEY = 'kflow_cloud_v1';
 const RING_CIRC = 2 * Math.PI * 46;
 
 const ICONS = {
@@ -9,6 +10,129 @@ const ICONS = {
   starFill: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
   trash: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
   x: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
+};
+
+const EXTRA_I18N = {
+  tr: {
+    cloudSettingsBtn: 'Bulut Senkronizasyonu (Supabase)',
+    cloudModalTitle: 'Bulut Senkronizasyonu',
+    cloudOffline: 'Yerel mod (bağlı değil)',
+    cloudConnected: 'Buluta bağlı',
+    cloudConfig: 'Supabase Bağlantı Ayarları',
+    email: 'E-posta',
+    password: 'Şifre',
+    signIn: 'Giriş Yap',
+    signUp: 'Kayıt Ol',
+    autoSync: 'Değişiklikleri otomatik eşitle',
+    push: 'Buluta Kaydet',
+    pull: 'Buluttan Çek',
+    signOut: 'Çıkış Yap',
+    notifOn: 'Bildirimleri Aç',
+    notifActive: 'Bildirimler Açık ✓',
+    notifBlocked: 'Bildirim Engelli',
+    notifUnsupported: 'Tarayıcı desteklemiyor',
+    applyWorkout: 'Haftalık Programa Uygula',
+    applyRoutines: 'Rutinlere Ekle',
+    applied: 'Uygulandı ✓',
+    restDoneTitle: 'Dinlenme Bitti',
+    restDoneBody: 'Sıradaki sete geçebilirsin.',
+    focusDoneTitle: 'Odak Süresi Tamamlandı',
+    focusDoneBody: 'Harika iş! Süren kaydedildi.',
+    cloudNeedConfig: 'Önce Supabase URL ve Anon Key gir.',
+    cloudNeedCreds: 'E-posta ve en az 6 karakter şifre gir.',
+    cloudCheckEmail: 'Kayıt tamam! E-postanı onaylayıp giriş yap.',
+    cloudNoBackup: 'Bulutta kayıtlı veri bulunamadı.'
+  },
+  en: {
+    cloudSettingsBtn: 'Cloud Sync (Supabase)',
+    cloudModalTitle: 'Cloud Sync',
+    cloudOffline: 'Local mode (not connected)',
+    cloudConnected: 'Connected to Cloud',
+    cloudConfig: 'Supabase Connection Settings',
+    email: 'Email',
+    password: 'Password',
+    signIn: 'Sign In',
+    signUp: 'Sign Up',
+    autoSync: 'Auto-sync changes',
+    push: 'Save to Cloud',
+    pull: 'Load from Cloud',
+    signOut: 'Sign Out',
+    notifOn: 'Enable Notifications',
+    notifActive: 'Notifications On ✓',
+    notifBlocked: 'Notifications Blocked',
+    notifUnsupported: 'Not supported',
+    applyWorkout: 'Apply to Weekly Plan',
+    applyRoutines: 'Add to Routines',
+    applied: 'Applied ✓',
+    restDoneTitle: 'Rest Complete',
+    restDoneBody: 'Time for your next set.',
+    focusDoneTitle: 'Focus Session Complete',
+    focusDoneBody: 'Great job! Your time is logged.',
+    cloudNeedConfig: 'Enter Supabase URL and Anon Key first.',
+    cloudNeedCreds: 'Enter email and a 6+ char password.',
+    cloudCheckEmail: 'Signed up! Confirm your email, then sign in.',
+    cloudNoBackup: 'No cloud backup found yet.'
+  },
+  ru: {
+    cloudSettingsBtn: 'Облачная синхронизация (Supabase)',
+    cloudModalTitle: 'Облачная синхронизация',
+    cloudOffline: 'Локальный режим (не подключено)',
+    cloudConnected: 'Подключено к облаку',
+    cloudConfig: 'Настройки Supabase',
+    email: 'Эл. почта',
+    password: 'Пароль',
+    signIn: 'Войти',
+    signUp: 'Регистрация',
+    autoSync: 'Автосинхронизация изменений',
+    push: 'Сохранить в облако',
+    pull: 'Загрузить из облака',
+    signOut: 'Выйти',
+    notifOn: 'Включить уведомления',
+    notifActive: 'Уведомления включены ✓',
+    notifBlocked: 'Уведомления запрещены',
+    notifUnsupported: 'Не поддерживается',
+    applyWorkout: 'Применить к плану тренировок',
+    applyRoutines: 'Добавить в рутины',
+    applied: 'Применено ✓',
+    restDoneTitle: 'Отдых завершён',
+    restDoneBody: 'Пора переходить к следующему подходу.',
+    focusDoneTitle: 'Фокус-сессия завершена',
+    focusDoneBody: 'Отлично! Время сохранено.',
+    cloudNeedConfig: 'Сначала укажите URL и Anon Key Supabase.',
+    cloudNeedCreds: 'Введите почту и пароль (мин. 6 символов).',
+    cloudCheckEmail: 'Готово! Подтвердите почту и войдите.',
+    cloudNoBackup: 'В облаке пока нет сохранённых данных.'
+  },
+  sr: {
+    cloudSettingsBtn: 'Sinhronizacija u oblaku (Supabase)',
+    cloudModalTitle: 'Sinhronizacija u oblaku',
+    cloudOffline: 'Lokalni režim (nije povezano)',
+    cloudConnected: 'Povezano sa oblakom',
+    cloudConfig: 'Supabase podešavanja veze',
+    email: 'E-pošta',
+    password: 'Lozinka',
+    signIn: 'Prijavi se',
+    signUp: 'Registruj se',
+    autoSync: 'Automatski sinhronizuj izmene',
+    push: 'Sačuvaj u oblak',
+    pull: 'Preuzmi iz oblaka',
+    signOut: 'Odjavi se',
+    notifOn: 'Uključi obaveštenja',
+    notifActive: 'Obaveštenja uključena ✓',
+    notifBlocked: 'Obaveštenja blokirana',
+    notifUnsupported: 'Nije podržano',
+    applyWorkout: 'Primeni na nedeljni plan',
+    applyRoutines: 'Dodaj u rutine',
+    applied: 'Primenjeno ✓',
+    restDoneTitle: 'Odmor je završen',
+    restDoneBody: 'Vreme je za sledeću seriju.',
+    focusDoneTitle: 'Fokus sesija završena',
+    focusDoneBody: 'Odlično! Vreme je sačuvano.',
+    cloudNeedConfig: 'Prvo unesi Supabase URL i Anon Key.',
+    cloudNeedCreds: 'Unesi e-poštu i lozinku (min. 6 znakova).',
+    cloudCheckEmail: 'Registracija uspela! Potvrdi e-poštu pa se prijavi.',
+    cloudNoBackup: 'Još nema sačuvanih podataka u oblaku.'
+  }
 };
 
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -97,11 +221,17 @@ function buildPlanFromPreset(presetKey) {
   return plan;
 }
 
-// --- ÇOKLU DİL YARDIMCILARI (lang.js) ---
+// --- ÇOKLU DİL YARDIMCILARI ---
 function T() {
   const packs = window.KFLOW_I18N || {};
   const lang = (data && data.settings && data.settings.lang) || 'tr';
   return packs[lang] || packs.tr || {};
+}
+
+function txExtra(key) {
+  const lang = (data && data.settings && data.settings.lang) || 'tr';
+  const pack = EXTRA_I18N[lang] || EXTRA_I18N.tr;
+  return pack[key] || EXTRA_I18N.tr[key] || key;
 }
 
 function t(path) {
@@ -140,9 +270,8 @@ function applyLanguage() {
 
   const wd = weekdayNames();
   const calWd = document.getElementById('calWeekdays');
-  if (calWd) {
-    calWd.innerHTML = WEEKDAY_ORDER.map(d => `<span>${esc(wd[d])}</span>`).join('');
-  }
+  if (calWd) calWd.innerHTML = WEEKDAY_ORDER.map(d => `<span>${esc(wd[d])}</span>`).join('');
+
   document.querySelectorAll('#repeatWeekdaysRow .day-chip, #workoutDayTabs .day-chip').forEach(btn => {
     btn.textContent = wd[Number(btn.dataset.day)] || btn.textContent;
   });
@@ -161,6 +290,22 @@ function applyLanguage() {
       opt.textContent = `${opt.value} ${pack.daysUnit || 'gün'}`;
     });
   }
+
+  // Paket 4 etiketleri (Bildirim & Bulut)
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setTxt('cloudSettingsBtn', txExtra('cloudSettingsBtn'));
+  setTxt('cloudModalTitle', txExtra('cloudModalTitle'));
+  setTxt('cloudConfigSummary', txExtra('cloudConfig'));
+  setTxt('cloudEmailLbl', txExtra('email'));
+  setTxt('cloudPassLbl', txExtra('password'));
+  setTxt('cloudSignInBtn', txExtra('signIn'));
+  setTxt('cloudSignUpBtn', txExtra('signUp'));
+  setTxt('cloudAutoSyncLbl', txExtra('autoSync'));
+  setTxt('cloudPushBtn', txExtra('push'));
+  setTxt('cloudPullBtn', txExtra('pull'));
+  setTxt('cloudSignOutBtn', txExtra('signOut'));
+  updateNotificationButtonUI();
+  updateCloudUI();
 
   const activeScreen = document.querySelector('.screen.active');
   const titleEl = document.getElementById('headerTitle');
@@ -208,6 +353,308 @@ function diffDateKeys(startKey, targetKey) {
   const [y1, m1, d1] = startKey.split('-').map(Number);
   const [y2, m2, d2] = targetKey.split('-').map(Number);
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+}
+
+// --- BİLDİRİMLER & OFFLINE PWA ---
+function updateNotificationButtonUI() {
+  const btn = document.getElementById('notifBtn');
+  if (!btn) return;
+  if (!('Notification' in window)) {
+    btn.textContent = txExtra('notifUnsupported');
+    btn.disabled = true;
+    return;
+  }
+  if (Notification.permission === 'granted') {
+    btn.textContent = txExtra('notifActive');
+    btn.disabled = false;
+  } else if (Notification.permission === 'denied') {
+    btn.textContent = txExtra('notifBlocked');
+    btn.disabled = false;
+  } else {
+    btn.textContent = txExtra('notifOn');
+    btn.disabled = false;
+  }
+}
+
+async function requestNotifications() {
+  if (!('Notification' in window)) return showToast(txExtra('notifUnsupported'));
+  if (Notification.permission === 'granted') {
+    sendNotification('KFlow', txExtra('notifActive'));
+    return showToast(txExtra('notifActive'));
+  }
+  try {
+    const res = await Notification.requestPermission();
+    updateNotificationButtonUI();
+    if (res === 'granted') {
+      sendNotification('KFlow', txExtra('notifActive'));
+      showToast(txExtra('notifActive'));
+    } else {
+      showToast(txExtra('notifBlocked'));
+    }
+  } catch {
+    showToast(txExtra('notifUnsupported'));
+  }
+}
+
+function sendNotification(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.ready.then(reg => {
+        if (reg && reg.showNotification) {
+          reg.showNotification(title, { body, icon: 'icon.png', badge: 'icon.png' });
+        } else {
+          new Notification(title, { body, icon: 'icon.png' });
+        }
+      }).catch(() => {});
+    } else {
+      new Notification(title, { body, icon: 'icon.png' });
+    }
+  } catch {}
+}
+
+function registerServiceWorker() {
+  if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+// --- SUPABASE BULUT SENKRONİZASYONU (SIFIR HARİCİ KÜTÜPHANE) ---
+function loadCloudState() {
+  try {
+    const raw = localStorage.getItem(CLOUD_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        url: parsed.url || '',
+        anonKey: parsed.anonKey || '',
+        accessToken: parsed.accessToken || '',
+        refreshToken: parsed.refreshToken || '',
+        expiresAt: Number(parsed.expiresAt) || 0,
+        userId: parsed.userId || '',
+        email: parsed.email || '',
+        autoSync: parsed.autoSync !== false,
+        lastSync: parsed.lastSync || ''
+      };
+    }
+  } catch {}
+  return { url: '', anonKey: '', accessToken: '', refreshToken: '', expiresAt: 0, userId: '', email: '', autoSync: true, lastSync: '' };
+}
+
+let cloud = loadCloudState();
+let cloudSyncTimer = null;
+
+function saveCloudState() {
+  try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud)); } catch {}
+  updateCloudUI();
+}
+
+function cleanSupabaseUrl(raw) {
+  const s = String(raw || '').trim().replace(/\/+$/, '');
+  return /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(s) ? s : '';
+}
+
+function updateCloudUI() {
+  const connected = Boolean(cloud.accessToken && cloud.userId && cloud.url && cloud.anonKey);
+  const avatar = document.getElementById('avatarBtn');
+  if (avatar) avatar.classList.toggle('synced', connected);
+
+  const status = document.getElementById('cloudStatusText');
+  if (status) {
+    status.classList.toggle('connected', connected);
+    status.textContent = connected
+      ? `${txExtra('cloudConnected')}${cloud.lastSync ? ' · ' + cloud.lastSync : ''}`
+      : txExtra('cloudOffline');
+  }
+
+  const authSec = document.getElementById('cloudAuthSection');
+  const connSec = document.getElementById('cloudConnectedSection');
+  if (authSec) authSec.hidden = connected;
+  if (connSec) connSec.hidden = !connected;
+
+  const emailBox = document.getElementById('cloudUserEmail');
+  if (emailBox) emailBox.innerHTML = `<strong>${esc(cloud.email || cloud.userId)}</strong>`;
+
+  const autoChk = document.getElementById('cloudAutoSync');
+  if (autoChk) autoChk.checked = cloud.autoSync !== false;
+
+  const cfgDetails = document.getElementById('cloudConfigDetails');
+  if (cfgDetails && !cloud.url && !connected) cfgDetails.open = true;
+}
+
+function openCloudModal() {
+  document.getElementById('cloudUrlInput').value = cloud.url || '';
+  document.getElementById('cloudKeyInput').value = cloud.anonKey || '';
+  document.getElementById('cloudEmailInput').value = cloud.email || '';
+  document.getElementById('cloudPassInput').value = '';
+  updateCloudUI();
+  document.getElementById('cloudModal').classList.add('open');
+}
+
+function readCloudConfigFromInputs() {
+  const url = cleanSupabaseUrl(document.getElementById('cloudUrlInput').value);
+  const anonKey = document.getElementById('cloudKeyInput').value.trim();
+  if (!url || !anonKey) {
+    showToast(txExtra('cloudNeedConfig'));
+    return null;
+  }
+  cloud.url = url;
+  cloud.anonKey = anonKey;
+  saveCloudState();
+  return { url, anonKey };
+}
+
+async function ensureFreshToken() {
+  if (!cloud.accessToken || !cloud.url || !cloud.anonKey) return false;
+  if (cloud.expiresAt && Date.now() < cloud.expiresAt - 60000) return true;
+  if (!cloud.refreshToken) return true;
+  try {
+    const res = await fetch(`${cloud.url}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: { apikey: cloud.anonKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: cloud.refreshToken })
+    });
+    if (!res.ok) return false;
+    const json = await res.json();
+    if (!json.access_token) return false;
+    cloud.accessToken = json.access_token;
+    cloud.refreshToken = json.refresh_token || cloud.refreshToken;
+    cloud.expiresAt = Date.now() + (Number(json.expires_in) || 3600) * 1000;
+    saveCloudState();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function cloudAuth(mode) {
+  const cfg = readCloudConfigFromInputs();
+  if (!cfg) return;
+  const email = document.getElementById('cloudEmailInput').value.trim();
+  const password = document.getElementById('cloudPassInput').value;
+  if (!email || password.length < 6) return showToast(txExtra('cloudNeedCreds'));
+
+  const endpoint = mode === 'signup'
+    ? `${cfg.url}/auth/v1/signup`
+    : `${cfg.url}/auth/v1/token?grant_type=password`;
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error_description || json.msg || json.message || 'Auth error');
+
+    if (!json.access_token) {
+      showToast(txExtra('cloudCheckEmail'));
+      return;
+    }
+
+    cloud.accessToken = json.access_token;
+    cloud.refreshToken = json.refresh_token || '';
+    cloud.expiresAt = Date.now() + (Number(json.expires_in) || 3600) * 1000;
+    cloud.userId = (json.user && json.user.id) || '';
+    cloud.email = (json.user && json.user.email) || email;
+    document.getElementById('cloudPassInput').value = '';
+    saveCloudState();
+    playSound('coin');
+    showToast(txExtra('cloudConnected'));
+  } catch (err) {
+    showToast(err.message || 'Error');
+  }
+}
+
+async function cloudPush(silent = false) {
+  const ok = await ensureFreshToken();
+  if (!ok) {
+    if (!silent) showToast(txExtra('cloudOffline'));
+    return;
+  }
+  try {
+    const res = await fetch(`${cloud.url}/rest/v1/kflow_backups?on_conflict=user_id`, {
+      method: 'POST',
+      headers: {
+        apikey: cloud.anonKey,
+        Authorization: `Bearer ${cloud.accessToken}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify({
+        user_id: cloud.userId,
+        payload: data,
+        updated_at: new Date().toISOString()
+      })
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(txt.slice(0, 120) || 'Sync error');
+    }
+    const nowTime = new Date().toLocaleTimeString(T().locale || 'tr-TR', { hour: '2-digit', minute: '2-digit' });
+    cloud.lastSync = nowTime;
+    saveCloudState();
+    if (!silent) {
+      playSound('pop');
+      showToast(`✓ ${txExtra('push')}`);
+    }
+  } catch (err) {
+    if (!silent) showToast(err.message || 'Sync error');
+  }
+}
+
+async function cloudPull() {
+  const ok = await ensureFreshToken();
+  if (!ok) return showToast(txExtra('cloudOffline'));
+  try {
+    const res = await fetch(`${cloud.url}/rest/v1/kflow_backups?user_id=eq.${encodeURIComponent(cloud.userId)}&select=payload,updated_at`, {
+      headers: {
+        apikey: cloud.anonKey,
+        Authorization: `Bearer ${cloud.accessToken}`
+      }
+    });
+    if (!res.ok) throw new Error('Pull error');
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length || !rows[0].payload) {
+      return showToast(txExtra('cloudNoBackup'));
+    }
+    const next = validateData(rows[0].payload);
+    localStorage.setItem(V2_KEY, JSON.stringify(next));
+    data = next;
+    storageBlocked = false;
+    document.getElementById('saveWarning').hidden = true;
+    const nowTime = new Date().toLocaleTimeString(T().locale || 'tr-TR', { hour: '2-digit', minute: '2-digit' });
+    cloud.lastSync = nowTime;
+    saveCloudState();
+    closeModal('cloudModal');
+    animateEntrance = true;
+    playSound('coin');
+    renderAll();
+    showToast(`✓ ${txExtra('pull')}`);
+  } catch (err) {
+    showToast(err.message || 'Pull error');
+  }
+}
+
+function toggleCloudAutoSync() {
+  cloud.autoSync = document.getElementById('cloudAutoSync').checked;
+  saveCloudState();
+}
+
+function cloudSignOut() {
+  cloud.accessToken = '';
+  cloud.refreshToken = '';
+  cloud.expiresAt = 0;
+  cloud.userId = '';
+  cloud.lastSync = '';
+  saveCloudState();
+  showToast(txExtra('cloudOffline'));
+}
+
+function scheduleCloudAutoSync() {
+  if (!cloud.accessToken || !cloud.userId || cloud.autoSync === false) return;
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(() => cloudPush(true), 2400);
 }
 
 // --- SES EFEKTLERİ ---
@@ -303,7 +750,7 @@ function playSound(kind) {
   } catch {}
 }
 
-// --- ANİMASYON YARDIMCILARI (SAYI, ÇUBUK, HALKA) ---
+// --- ANİMASYON YARDIMCILARI ---
 const animState = new WeakMap();
 function animateNumber(el, target, formatFn, opts = {}) {
   if (!el) return;
@@ -589,6 +1036,7 @@ let selectedWorkoutDay = new Date().getDay();
 let currentMealImageBase64 = null;
 let lastAiMeal = null;
 let aiHistory = [];
+let aiActions = [];
 let budgetAnimPending = false;
 let animateEntrance = true;
 let weeklySummaryOpen = new Date().getDay() === 0;
@@ -627,6 +1075,7 @@ function saveData(opts = {}) {
     if (!storageBlocked) {
       localStorage.setItem(V2_KEY, JSON.stringify(data));
       document.getElementById('saveWarning').hidden = true;
+      scheduleCloudAutoSync();
     }
   } catch {
     document.getElementById('saveWarning').hidden = false;
@@ -861,7 +1310,7 @@ function calcDayScore(key) {
   const activeRoutines = getActiveRoutines(key);
   const totalItems = activeRoutines.length + (day.tasks ? day.tasks.length : 0);
   const doneItems = (day.doneRoutines ? day.doneRoutines.filter(id => activeRoutines.some(r => r.id === id)).length : 0)
-    + (day.tasks ? day.tasks.filter(t => t.done).length : 0);
+    + (day.tasks ? day.tasks.filter(tItem => tItem.done).length : 0);
   const taskRatio = totalItems > 0 ? doneItems / totalItems : 0;
   const waterGoal = Math.max(1, data.settings.waterGoal || 10);
   const waterRatio = Math.min(1, (day.water || 0) / waterGoal);
@@ -959,7 +1408,7 @@ function changeWater(delta) {
   }
 }
 
-// --- GÖREVLER & ZAMANLI RUTİNLER (YERİNDE ÇİZGİ ÇEKME ANİMASYONU) ---
+// --- GÖREVLER & ZAMANLI RUTİNLER ---
 function addTask() {
   const inp = document.getElementById('newTaskInput');
   const timeInp = document.getElementById('newTaskTime');
@@ -1122,13 +1571,13 @@ function saveProfile(andAskAI = false) {
     const goalText = t({ recomp: 'goalRecomp', cut: 'goalCut', bulk: 'goalBulk', maintain: 'goalMaintain' }[goal] || 'goalRecomp');
     let prompt;
     if (lang === 'en') {
-      prompt = `My profile: ${age}yo, ${gender}, ${height} cm, ${weight} kg. Goal: ${goalText}, ${workoutsPerWeek} workouts/week. Targets: ${res.cal} kcal and ${res.prot}g protein. Suggest a concise weekly workout split and sample meal outline.`;
+      prompt = `My profile: ${age}yo, ${gender}, ${height} cm, ${weight} kg. Goal: ${goalText}, ${workoutsPerWeek} workouts/week. Targets: ${res.cal} kcal and ${res.prot}g protein. Create a weekly workout program for me and a brief sample meal outline.`;
     } else if (lang === 'ru') {
-      prompt = `Мой профиль: ${age} лет, ${gender === 'female' ? 'жен.' : 'муж.'}, ${height} см, ${weight} кг. Цель: ${goalText}, ${workoutsPerWeek} тренировок в неделю. Норма: ${res.cal} ккал и ${res.prot}г белка. Предложи короткий план тренировок на неделю и пример питания.`;
+      prompt = `Мой профиль: ${age} лет, ${gender === 'female' ? 'жен.' : 'муж.'}, ${height} см, ${weight} кг. Цель: ${goalText}, ${workoutsPerWeek} тренировок в неделю. Норма: ${res.cal} ккал и ${res.prot}г белка. Составь недельную программу тренировок и короткий пример питания.`;
     } else if (lang === 'sr') {
-      prompt = `Moj profil: ${age} god., ${gender === 'female' ? 'žensko' : 'muško'}, ${height} cm, ${weight} kg. Cilj: ${goalText}, ${workoutsPerWeek} treninga nedeljno. Ciljevi: ${res.cal} kcal i ${res.prot}g proteina. Predloži kratak nedeljni plan treninga i primer ishrane.`;
+      prompt = `Moj profil: ${age} god., ${gender === 'female' ? 'žensko' : 'muško'}, ${height} cm, ${weight} kg. Cilj: ${goalText}, ${workoutsPerWeek} treninga nedeljno. Ciljevi: ${res.cal} kcal i ${res.prot}g proteina. Napravi mi nedeljni program treninga i kratak primer ishrane.`;
     } else {
-      prompt = `Profilim: ${age} yaş, ${gender === 'female' ? 'kadın' : 'erkek'}, ${height} cm, ${weight} kg. Hedefim ${goalText}, haftada ${workoutsPerWeek} gün spor yapıyorum. Günlük hedeflerim ${res.cal} kcal ve ${res.prot}g protein. Bana bu profile uygun kısa bir haftalık antrenman dağılımı ve örnek beslenme düzeni önerir misin?`;
+      prompt = `Profilim: ${age} yaş, ${gender === 'female' ? 'kadın' : 'erkek'}, ${height} cm, ${weight} kg. Hedefim ${goalText}, haftada ${workoutsPerWeek} gün spor yapıyorum. Günlük hedeflerim ${res.cal} kcal ve ${res.prot}g protein. Bana haftalık antrenman programı oluştur ve kısa bir örnek beslenme düzeni ver.`;
     }
     jumpToTab('ai');
     setTimeout(() => quickAsk(prompt, true), 120);
@@ -1307,7 +1756,8 @@ function startRestTimer(sec) {
       clearInterval(restInterval);
       restInterval = null;
       playSound('coin');
-      showToast('00:00');
+      sendNotification(txExtra('restDoneTitle'), txExtra('restDoneBody'));
+      showToast(txExtra('restDoneTitle'));
     }
   }, 300);
 }
@@ -1330,7 +1780,7 @@ function recordWeightHistory(numWeight) {
 }
 
 function saveWeight() {
-  const raw = parseFloat(document.getElementById('weightInput').value);
+  const raw = parseFloat(String(document.getElementById('weightInput').value).replace(',', '.'));
   if (!Number.isFinite(raw) || raw < 25 || raw > 260) return showToast('!');
   const val = round2(raw);
   data.weight = String(val);
@@ -1572,6 +2022,7 @@ function finishFocusTimer(autoComplete = false) {
   if (proj) proj.focusMinutes = (proj.focusMinutes || 0) + mins;
 
   playSound('coin');
+  if (autoComplete) sendNotification(txExtra('focusDoneTitle'), txExtra('focusDoneBody'));
   saveData();
   updateTimerUI();
   showToast(`+${fmtMinutes(mins)}`);
@@ -1731,7 +2182,7 @@ function openFixedModal() {
 function addFixedExpense() {
   const category = document.getElementById('fixedCategory').value || 'Fatura (Elektrik/Su/İnt)';
   const title = document.getElementById('fixedTitle').value.trim();
-  const amount = parseFloat(document.getElementById('fixedAmount').value);
+  const amount = parseFloat(String(document.getElementById('fixedAmount').value).replace(',', '.'));
   if (!title || !Number.isFinite(amount) || amount <= 0) return showToast('!');
   data.fixedExpenses.push({ id: Date.now(), title, amount: round2(amount), category, active: true });
   closeModal('fixedModal');
@@ -1771,7 +2222,7 @@ function openIncomeModal() {
 }
 
 function saveMonthlyIncome() {
-  const val = parseFloat(document.getElementById('monthlyIncomeInput').value);
+  const val = parseFloat(String(document.getElementById('monthlyIncomeInput').value).replace(',', '.'));
   if (!Number.isFinite(val) || val < 0) return showToast('!');
   data.monthlyIncome = round2(val);
   closeModal('incomeModal');
@@ -1782,7 +2233,7 @@ function saveMonthlyIncome() {
 
 function addGoal() {
   const name = document.getElementById('goalName').value.trim();
-  const target = parseFloat(document.getElementById('goalTarget').value);
+  const target = parseFloat(String(document.getElementById('goalTarget').value).replace(',', '.'));
   if (!name || !Number.isFinite(target) || target <= 0) return showToast('!');
   data.goals.push({ id: Date.now(), name, saved: 0, target: round2(target) });
   closeModal('goalAddModal');
@@ -1809,7 +2260,7 @@ function openMoneyModal(id) {
 }
 
 function confirmAddMoney() {
-  const raw = parseFloat(document.getElementById('moneyDeltaInput').value);
+  const raw = parseFloat(String(document.getElementById('moneyDeltaInput').value).replace(',', '.'));
   if (!Number.isFinite(raw) || raw === 0 || activeGoalId == null) return showToast('!');
   const g = data.goals.find(x => x.id === activeGoalId);
   if (!g) return;
@@ -1869,7 +2320,7 @@ function addTx() {
   const cat = document.getElementById('txCategory').value || 'Diğer';
   const titleInput = document.getElementById('txTitle').value.trim();
   const title = titleInput || catLabel(cat);
-  const amount = parseFloat(document.getElementById('txAmount').value);
+  const amount = parseFloat(String(document.getElementById('txAmount').value).replace(',', '.'));
   if (!Number.isFinite(amount) || amount <= 0) return showToast('!');
   const dateStr = parseDateKey(selectedDate).toLocaleDateString(T().locale || 'tr-TR', { day: 'numeric', month: 'short' });
   data.transactions.unshift({
@@ -1902,6 +2353,7 @@ function openSettings() {
   document.getElementById('setProtGoal').value = data.settings.protGoal;
   document.getElementById('setCurrency').value = data.settings.currency;
   document.getElementById('setSound').checked = data.settings.sound !== false;
+  updateNotificationButtonUI();
   document.getElementById('settingsModal').classList.add('open');
 }
 
@@ -1950,7 +2402,7 @@ async function importBackup(e) {
   }
 }
 
-// --- TAM EKRAN KFLOW AI SOHBET ---
+// --- TAM EKRAN KFLOW AI SOHBET + TEK TIKLA PROGRAMA AKTARMA ---
 function syncSharePill() {
   const checked = document.getElementById('shareDay').checked;
   document.getElementById('shareDayPill').classList.toggle('active', checked);
@@ -1958,6 +2410,7 @@ function syncSharePill() {
 
 function clearChat() {
   aiHistory = [];
+  aiActions = [];
   const box = document.getElementById('chatBox');
   box.querySelectorAll('.msg').forEach(m => m.remove());
   document.getElementById('aiWelcome').hidden = false;
@@ -1976,6 +2429,77 @@ function addChatMsg(text, sender, isTyping = false) {
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
   return div;
+}
+
+function appendAiActionButton(msgEl, action) {
+  if (!msgEl || !action || !action.type) return;
+  const aid = aiActions.push(action) - 1;
+  const label = action.type === 'workout_plan' ? txExtra('applyWorkout') : txExtra('applyRoutines');
+  const wrap = document.createElement('div');
+  wrap.className = 'ai-action-wrap';
+  wrap.innerHTML = `<button type="button" class="ai-action-btn" data-click="applyAiAction" data-aid="${aid}">${esc(label)}</button>`;
+  msgEl.appendChild(wrap);
+}
+
+function applyAiAction(aid, btn) {
+  const action = aiActions[aid];
+  if (!action || (btn && btn.classList.contains('applied'))) return;
+
+  if (action.type === 'workout_plan' && action.plan) {
+    const nextPlan = {};
+    let seed = Date.now();
+    for (const d of ['0', '1', '2', '3', '4', '5', '6']) {
+      const slot = action.plan[d] || { title: '', exercises: [] };
+      nextPlan[d] = {
+        title: String(slot.title || '').trim(),
+        exercises: (Array.isArray(slot.exercises) ? slot.exercises : [])
+          .filter(x => typeof x === 'string' && x.trim())
+          .map(text => ({ id: ++seed, text: text.trim() }))
+      };
+    }
+    data.workoutPlan = nextPlan;
+    playSound('coin');
+    saveData();
+    if (btn) {
+      btn.classList.add('applied');
+      btn.textContent = txExtra('applied');
+      btn.disabled = true;
+    }
+    showToast(txExtra('applied'));
+    return;
+  }
+
+  if (action.type === 'routines' && Array.isArray(action.routines)) {
+    let seed = Date.now();
+    let added = 0;
+    for (const item of action.routines) {
+      if (!item || !item.text) continue;
+      const entry = {
+        id: ++seed,
+        text: String(item.text).trim(),
+        time: item.time || '',
+        repeat: ['daily', 'interval', 'weekly'].includes(item.repeat) ? item.repeat : 'daily'
+      };
+      if (entry.repeat === 'interval') {
+        entry.interval = Math.max(2, Math.min(90, Math.round(Number(item.interval) || 3)));
+        entry.startDate = selectedDate;
+      } else if (entry.repeat === 'weekly') {
+        entry.days = Array.isArray(item.days) ? item.days : [1, 3, 5];
+      }
+      data.routines.push(entry);
+      added++;
+    }
+    if (added > 0) {
+      playSound('coin');
+      saveData();
+      if (btn) {
+        btn.classList.add('applied');
+        btn.textContent = txExtra('applied');
+        btn.disabled = true;
+      }
+      showToast(`+${added} · ${txExtra('applied')}`);
+    }
+  }
 }
 
 function quickAsk(promptText, enableDataShare = false) {
@@ -2027,6 +2551,7 @@ async function sendToAI() {
     if (!res.ok || json.error) throw new Error(json.error || 'AI error');
 
     loadingMsg.textContent = json.reply;
+    if (json.action) appendAiActionButton(loadingMsg, json.action);
     aiHistory.push({ role: 'user', text: question }, { role: 'model', text: json.reply });
     if (aiHistory.length > 12) aiHistory = aiHistory.slice(-12);
   } catch (err) {
@@ -2474,6 +2999,16 @@ function renderBudget(cur, fromZero = false) {
 const controls = {
   toggleTheme: () => toggleTheme(),
   openSettings: () => openSettings(),
+  openCloudFromSettings: () => { closeModal('settingsModal'); openCloudModal(); },
+  cloudBackdrop: (el, event) => { if (event.target === el) closeModal('cloudModal'); },
+  closeCloudModal: () => closeModal('cloudModal'),
+  cloudSignIn: () => cloudAuth('signin'),
+  cloudSignUp: () => cloudAuth('signup'),
+  toggleCloudAutoSync: () => toggleCloudAutoSync(),
+  cloudPush: () => cloudPush(false),
+  cloudPull: () => cloudPull(),
+  cloudSignOut: () => cloudSignOut(),
+  requestNotifications: () => requestNotifications(),
   toggleWeeklySummary: () => toggleWeeklySummary(),
   hideWeeklySummary: () => hideWeeklySummary(),
   askWeeklyReview: () => askWeeklyReview(),
@@ -2556,6 +3091,7 @@ const controls = {
   sendToAI: () => sendToAI(),
   clearChat: () => clearChat(),
   toggleShareDay: () => syncSharePill(),
+  applyAiAction: el => applyAiAction(Number(el.dataset.aid), el),
   showToday: el => openTab('today', el),
   showFitness: el => openTab('fitness', el),
   showGrowth: el => openTab('growth', el),
@@ -2595,4 +3131,5 @@ for (const type of ['click', 'change', 'input', 'keydown']) {
 }
 
 populateCategorySelect();
+registerServiceWorker();
 renderAll();

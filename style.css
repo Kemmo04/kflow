@@ -129,9 +129,22 @@ header {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.14s ease;
+  position: relative;
+  transition: transform 0.14s ease, border-color 0.2s ease;
 }
 .avatar-btn:active { transform: scale(0.9); }
+.avatar-btn.synced { border-color: rgba(48, 209, 88, 0.55); }
+.avatar-btn.synced::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  border: 1.8px solid var(--bg);
+}
 
 /* 7 Günlük Yatay Şerit */
 .week-strip {
@@ -475,7 +488,12 @@ main { padding: 14px 16px; flex: 1; }
 .input-row { display: flex; gap: 8px; margin-top: 10px; }
 .input-col { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 
-input[type="text"], input[type="number"], input[type="time"], select {
+input[type="text"],
+input[type="number"],
+input[type="time"],
+input[type="email"],
+input[type="password"],
+select {
   width: 100%;
   min-width: 0;
   background: var(--input-bg);
@@ -621,9 +639,63 @@ input:focus, select:focus { border-color: var(--primary); }
 .weight-bar { width: 100%; background: var(--primary); border-radius: 7px; transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
 .weight-date { font-size: 9.5px; color: var(--muted); font-weight: 600; }
 
-/* Profil & Şablon Modalları */
-.profile-preview-box { background: var(--input-bg); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+/* Profil, Şablon & Bulut Modalları */
+.profile-preview-box { background: var(--input-bg); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-size: 12.5px; line-height: 1.5; color: var(--muted); word-break: break-word; }
 .profile-preview-box strong { color: var(--text); }
+
+.cloud-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 99px;
+}
+.cloud-status-pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.6;
+}
+.cloud-status-pill.connected {
+  color: var(--green);
+  border-color: rgba(48, 209, 88, 0.4);
+  background: rgba(48, 209, 88, 0.12);
+}
+.cloud-status-pill.connected::before {
+  background: var(--green);
+  opacity: 1;
+}
+
+.cloud-config-details {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.cloud-config-details summary {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cloud-config-details summary::-webkit-details-marker { display: none; }
+.cloud-config-details summary::after {
+  content: "›";
+  font-size: 15px;
+  transition: transform 0.18s ease;
+}
+.cloud-config-details[open] summary::after { transform: rotate(90deg); }
 
 .preset-option-btn { width: 100%; text-align: left; background: var(--input-bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; transition: border-color 0.15s, transform 0.1s; }
 .preset-option-btn:active { transform: scale(0.98); }
@@ -808,6 +880,34 @@ input:focus, select:focus { border-color: var(--primary); }
 .msg { padding: 11px 15px; border-radius: 18px; font-size: 14px; line-height: 1.55; max-width: 86%; white-space: pre-wrap; word-break: break-word; animation: fadeIn 0.2s ease; }
 .msg.user { background: var(--ai); color: #fff; align-self: flex-end; border-bottom-right-radius: 5px; }
 .msg.bot { background: var(--card); border: 1px solid var(--border); color: var(--text); align-self: flex-start; border-bottom-left-radius: 5px; }
+
+/* AI Mesaj Altı Tek Tıkla Programa/Rutine Aktarma Butonu */
+.ai-action-wrap {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+}
+.ai-action-btn {
+  width: 100%;
+  border: 1px solid rgba(48, 209, 88, 0.38);
+  background: rgba(48, 209, 88, 0.14);
+  color: var(--green);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 9px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.18s ease, opacity 0.18s ease;
+}
+.ai-action-btn:active { transform: scale(0.97); }
+.ai-action-btn.applied {
+  border-color: var(--border);
+  background: var(--card-2);
+  color: var(--muted);
+  cursor: default;
+}
 
 .typing-dots { display: inline-flex; align-items: center; gap: 5px; padding: 4px 2px; }
 .typing-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: dotBounce 1.2s infinite ease-in-out; }
