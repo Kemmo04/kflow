@@ -2,14 +2,6 @@ const V2_KEY = 'kflow_data_v2';
 const V1_KEY = 'kflow_data_v1';
 const RING_CIRC = 2 * Math.PI * 46;
 
-const TAB_TITLES = {
-  today: 'Özet',
-  fitness: 'Spor',
-  growth: 'Gelişim',
-  budget: 'Bütçe',
-  ai: 'KFlow AI'
-};
-
 const ICONS = {
   repeat: '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
   clock: '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
@@ -19,7 +11,6 @@ const ICONS = {
   x: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
 };
 
-const WEEKDAY_NAMES = ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'];
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 const EXPENSE_CATS = [
@@ -106,6 +97,78 @@ function buildPlanFromPreset(presetKey) {
   return plan;
 }
 
+// --- ÇOKLU DİL YARDIMCILARI (lang.js) ---
+function T() {
+  const packs = window.KFLOW_I18N || {};
+  const lang = (data && data.settings && data.settings.lang) || 'tr';
+  return packs[lang] || packs.tr || {};
+}
+
+function t(path) {
+  const parts = path.split('.');
+  let cur = T();
+  for (const p of parts) cur = cur ? cur[p] : undefined;
+  if (cur !== undefined) return cur;
+  let fb = (window.KFLOW_I18N && window.KFLOW_I18N.tr) || {};
+  for (const p of parts) fb = fb ? fb[p] : undefined;
+  return fb !== undefined ? fb : path;
+}
+
+function catLabel(cat) {
+  const map = T().cats || {};
+  return map[cat] || cat;
+}
+
+function weekdayNames() {
+  return T().weekdays || ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'];
+}
+
+function applyLanguage() {
+  const lang = (data && data.settings && data.settings.lang) || 'tr';
+  const pack = T();
+  document.documentElement.lang = lang === 'sr' ? 'sr-Latn' : lang;
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const val = t(el.dataset.i18n);
+    if (typeof val === 'string') el.textContent = val;
+  });
+
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    const val = t(el.dataset.i18nPh);
+    if (typeof val === 'string') el.placeholder = val;
+  });
+
+  const wd = weekdayNames();
+  const calWd = document.getElementById('calWeekdays');
+  if (calWd) {
+    calWd.innerHTML = WEEKDAY_ORDER.map(d => `<span>${esc(wd[d])}</span>`).join('');
+  }
+  document.querySelectorAll('#repeatWeekdaysRow .day-chip, #workoutDayTabs .day-chip').forEach(btn => {
+    btn.textContent = wd[Number(btn.dataset.day)] || btn.textContent;
+  });
+
+  const secShort = pack.secShort || 'sn';
+  document.querySelectorAll('[data-click="startRestTimer"]').forEach(btn => {
+    btn.textContent = `${btn.dataset.sec} ${secShort}`;
+  });
+
+  const unitEl = document.getElementById('customTimerUnit');
+  if (unitEl) unitEl.textContent = pack.minShort || 'dk';
+
+  const profWk = document.getElementById('profWorkouts');
+  if (profWk) {
+    Array.from(profWk.options).forEach(opt => {
+      opt.textContent = `${opt.value} ${pack.daysUnit || 'gün'}`;
+    });
+  }
+
+  const activeScreen = document.querySelector('.screen.active');
+  const titleEl = document.getElementById('headerTitle');
+  if (activeScreen && titleEl && pack.tabs) {
+    titleEl.textContent = pack.tabs[activeScreen.id] || 'KFlow';
+  }
+}
+
 function esc(str) {
   return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
 }
@@ -115,15 +178,18 @@ function round2(n) {
 }
 
 function fmtNum(n) {
-  return round2(n).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+  const locale = T().locale || 'tr-TR';
+  return round2(n).toLocaleString(locale, { maximumFractionDigits: 2 });
 }
 
 function fmtMinutes(mins) {
   const m = Math.max(0, Math.round(Number(mins) || 0));
-  if (m < 60) return `${m} dk`;
+  const minS = T().minShort || 'dk';
+  const hrS = T().hourShort || 'sa';
+  if (m < 60) return `${m} ${minS}`;
   const h = Math.floor(m / 60);
   const rem = m % 60;
-  return rem ? `${h} sa ${rem} dk` : `${h} sa`;
+  return rem ? `${h} ${hrS} ${rem} ${minS}` : `${h} ${hrS}`;
 }
 
 function getDateKey(d = new Date()) {
@@ -192,7 +258,7 @@ function playSound(kind) {
       tone(660, now, 0.075, 0.045, 'sine');
     } else if (kind === 'cashIn' || kind === 'cashOut') {
       const count = 17;
-      let t = now;
+      let t0 = now;
       for (let i = 0; i < count; i++) {
         const progress = i / (count - 1);
         const gap = 0.032 + Math.pow(progress, 2.2) * 0.052;
@@ -201,43 +267,43 @@ function playSound(kind) {
         src.buffer = noiseBuffer;
         const filter = ctx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(kind === 'cashIn' ? 2100 + i * 30 : 1750 - i * 25, t);
-        filter.Q.setValueAtTime(2.6, t);
+        filter.frequency.setValueAtTime(kind === 'cashIn' ? 2100 + i * 30 : 1750 - i * 25, t0);
+        filter.Q.setValueAtTime(2.6, t0);
         const ng = ctx.createGain();
-        ng.gain.setValueAtTime(0.065 * (1 - progress * 0.25), t);
-        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.02);
+        ng.gain.setValueAtTime(0.065 * (1 - progress * 0.25), t0);
+        ng.gain.exponentialRampToValueAtTime(0.001, t0 + 0.02);
         src.connect(filter);
         filter.connect(ng);
         ng.connect(ctx.destination);
-        src.start(t);
+        src.start(t0);
 
         const osc = ctx.createOscillator();
         const og = ctx.createGain();
         osc.type = 'triangle';
         const baseFreq = kind === 'cashIn' ? 880 + i * 16 : 640 - i * 12;
-        osc.frequency.setValueAtTime(baseFreq, t);
-        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.45, t + 0.014);
-        og.gain.setValueAtTime(0.032, t);
-        og.gain.exponentialRampToValueAtTime(0.0005, t + 0.016);
+        osc.frequency.setValueAtTime(baseFreq, t0);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.45, t0 + 0.014);
+        og.gain.setValueAtTime(0.032, t0);
+        og.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.016);
         osc.connect(og);
         og.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.02);
+        osc.start(t0);
+        osc.stop(t0 + 0.02);
 
-        t += gap;
+        t0 += gap;
       }
 
       if (kind === 'cashIn') {
-        tone(1174.66, t + 0.02, 0.13, 0.065, 'triangle');
-        tone(1567.98, t + 0.09, 0.2, 0.06, 'sine');
+        tone(1174.66, t0 + 0.02, 0.13, 0.065, 'triangle');
+        tone(1567.98, t0 + 0.09, 0.2, 0.06, 'sine');
       } else {
-        tone(420, t + 0.02, 0.12, 0.055, 'triangle');
+        tone(420, t0 + 0.02, 0.12, 0.055, 'triangle');
       }
     }
   } catch {}
 }
 
-// --- YUMUŞAK SAYI ANİMASYONU ---
+// --- ANİMASYON YARDIMCILARI (SAYI, ÇUBUK, HALKA) ---
 const animState = new WeakMap();
 function animateNumber(el, target, formatFn, opts = {}) {
   if (!el) return;
@@ -257,6 +323,7 @@ function animateNumber(el, target, formatFn, opts = {}) {
   const start = fromZero ? 0 : (prev ? prev.val : end);
   if (start === end) {
     el.textContent = formatFn(end);
+    animState.set(el, { val: end, raf: null });
     return;
   }
 
@@ -280,8 +347,60 @@ function animateNumber(el, target, formatFn, opts = {}) {
   animState.set(el, { val: start, raf });
 }
 
+function animateBar(el, pctStr, fromZero = false) {
+  if (!el) return;
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!fromZero || reduceMotion) {
+    el.style.width = pctStr;
+    return;
+  }
+  el.classList.add('no-anim');
+  el.style.width = '0%';
+  void el.offsetWidth;
+  el.classList.remove('no-anim');
+  requestAnimationFrame(() => {
+    el.style.width = pctStr;
+  });
+}
+
+function setScoreRing(score, fromZero = false) {
+  const ring = document.getElementById('dailyRingCircle');
+  const svg = ring ? ring.closest('.score-ring') : null;
+  if (!ring) return;
+
+  const targetOffset = String(RING_CIRC * (1 - score / 100));
+  const strokeColor = score >= 100 ? 'var(--green)' : (score >= 50 ? 'var(--primary)' : (score > 0 ? 'var(--amber)' : 'var(--primary)'));
+  ring.style.strokeDasharray = String(RING_CIRC);
+  ring.style.stroke = strokeColor;
+
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!fromZero || reduceMotion) {
+    ring.style.strokeDashoffset = targetOffset;
+    return;
+  }
+
+  ring.classList.add('no-anim');
+  ring.style.strokeDashoffset = String(RING_CIRC);
+  if (svg) svg.classList.remove('ring-spin');
+  void ring.offsetWidth;
+  ring.classList.remove('no-anim');
+  if (svg) svg.classList.add('ring-spin');
+  requestAnimationFrame(() => {
+    ring.style.strokeDashoffset = targetOffset;
+  });
+}
+
+function replayScreenCards(container) {
+  if (!container) return;
+  container.querySelectorAll('.anim-item').forEach(el => {
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+  });
+}
+
 const defaultData = {
-  settings: { theme: 'dark', waterGoal: 10, calGoal: 2200, protGoal: 130, currency: '€', sound: true },
+  settings: { theme: 'dark', lang: 'tr', waterGoal: 10, calGoal: 2200, protGoal: 130, currency: '€', sound: true, focusMinutes: 25 },
   profile: { age: '', gender: 'male', height: '', weight: '', goal: 'recomp', workoutsPerWeek: 4 },
   monthlyIncome: 0,
   fixedExpenses: [],
@@ -340,6 +459,8 @@ function validateData(input) {
   };
 
   const cfg = value.settings;
+  cfg.lang = ['tr', 'en', 'ru', 'sr'].includes(cfg.lang) ? cfg.lang : 'tr';
+  cfg.focusMinutes = Math.max(1, Math.min(180, Math.round(Number(cfg.focusMinutes) || 25)));
   check(['€', '₺', '$', 'RSD'].includes(cfg.currency) && ['light', 'dark'].includes(cfg.theme));
   check(typeof cfg.sound === 'boolean');
   check(number(value.monthlyIncome) && value.monthlyIncome >= 0);
@@ -469,16 +590,20 @@ let currentMealImageBase64 = null;
 let lastAiMeal = null;
 let aiHistory = [];
 let budgetAnimPending = false;
+let animateEntrance = true;
 let weeklySummaryOpen = new Date().getDay() === 0;
 
-// Odak Zamanlayıcı
+// Ayarlanabilir Odak Zamanlayıcı
 let timerMode = 'pomo';
 let timerRunning = false;
 let timerElapsedSec = 0;
 let timerLastTick = 0;
 let timerInterval = null;
 let timerProjectId = data.projects[0] ? data.projects[0].id : null;
-const POMO_SECONDS = 25 * 60;
+
+function getFocusMinutesSetting() {
+  return Math.max(1, Math.min(180, Math.round(Number(data.settings.focusMinutes) || 25)));
+}
 
 // Set Arası Dinlenme Sayacı
 let restRemainingSec = 60;
@@ -497,7 +622,7 @@ function getDay(key = selectedDate) {
   return data.days[key];
 }
 
-function saveData() {
+function saveData(opts = {}) {
   try {
     if (!storageBlocked) {
       localStorage.setItem(V2_KEY, JSON.stringify(data));
@@ -506,15 +631,15 @@ function saveData() {
   } catch {
     document.getElementById('saveWarning').hidden = false;
   }
-  renderAll();
+  renderAll(opts);
 }
 
 function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
+  const tEl = document.getElementById('toast');
+  tEl.textContent = msg;
+  tEl.classList.add('show');
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  window._toastTimer = setTimeout(() => tEl.classList.remove('show'), 2600);
 }
 
 // --- TEMA ---
@@ -537,14 +662,24 @@ function toggleTheme() {
 
 // --- SEKMELER & MODALLAR ---
 function openTab(tabId, btn) {
+  const prevScreen = document.querySelector('.screen.active');
+  const changed = !prevScreen || prevScreen.id !== tabId;
+
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById(tabId).classList.add('active');
+  const nextScreen = document.getElementById(tabId);
+  if (nextScreen) nextScreen.classList.add('active');
   if (btn) btn.classList.add('active');
   document.querySelector('.app').classList.toggle('ai-mode', tabId === 'ai');
+
   const titleEl = document.getElementById('headerTitle');
-  if (titleEl) titleEl.textContent = TAB_TITLES[tabId] || 'KFlow';
+  if (titleEl) titleEl.textContent = t(`tabs.${tabId}`);
   if (tabId !== 'ai') window.scrollTo(0, 0);
+
+  if (changed) {
+    animateEntrance = true;
+    replayScreenCards(nextScreen);
+  }
   renderAll();
 }
 
@@ -560,10 +695,12 @@ function calcWeeklyStats() {
   const endObj = parseDateKey(selectedDate);
   const keys = [];
   const labelSet = new Set();
+  const locale = T().locale || 'tr-TR';
   for (let i = 6; i >= 0; i--) {
     const d = new Date(endObj);
     d.setDate(d.getDate() - i);
     keys.push(getDateKey(d));
+    labelSet.add(d.toLocaleDateString(locale, { day: 'numeric', month: 'short' }));
     labelSet.add(d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }));
   }
 
@@ -617,7 +754,17 @@ function hideWeeklySummary() {
 
 function askWeeklyReview() {
   const wk = calcWeeklyStats();
-  const prompt = `Son 7 günlük KFlow özetim: ${wk.workoutsCount} antrenman, ortalama ${wk.avgCal} kcal ve ${wk.avgProt}g protein (hedefim ${data.settings.calGoal} kcal / ${data.settings.protGoal}g), toplam ${fmtMinutes(wk.focusSum)} odaklanma, aylık bütçemin %${wk.budgetPct} kadarı kaldı. Bu haftamı en fazla 3 net cümlede yorumla ve gelecek hafta için tek bir somut hedef öner.`;
+  const lang = data.settings.lang || 'tr';
+  let prompt;
+  if (lang === 'en') {
+    prompt = `My 7-day KFlow summary: ${wk.workoutsCount} workouts, average ${wk.avgCal} kcal and ${wk.avgProt}g protein (goal ${data.settings.calGoal} kcal / ${data.settings.protGoal}g), ${fmtMinutes(wk.focusSum)} total focus, ${wk.budgetPct}% of monthly budget left. Summarize my week in max 3 clear sentences and suggest 1 concrete target for next week.`;
+  } else if (lang === 'ru') {
+    prompt = `Моя сводка KFlow за 7 дней: ${wk.workoutsCount} тренировок, в среднем ${wk.avgCal} ккал и ${wk.avgProt}г белка (цель ${data.settings.calGoal} ккал / ${data.settings.protGoal}г), фокус ${fmtMinutes(wk.focusSum)}, остаток бюджета ${wk.budgetPct}%. Оцени неделю в 3 коротких предложениях и предложи 1 конкретную цель на следующую неделю.`;
+  } else if (lang === 'sr') {
+    prompt = `Moj 7-dnevni KFlow pregled: ${wk.workoutsCount} treninga, prosek ${wk.avgCal} kcal i ${wk.avgProt}g proteina (cilj ${data.settings.calGoal} kcal / ${data.settings.protGoal}g), ukupno fokusa ${fmtMinutes(wk.focusSum)}, ostalo ${wk.budgetPct}% mesečnog budžeta. Prokomentariši nedelju u najviše 3 jasne rečenice i predloži 1 konkretan cilj za sledeću nedelju.`;
+  } else {
+    prompt = `Son 7 günlük KFlow özetim: ${wk.workoutsCount} antrenman, ortalama ${wk.avgCal} kcal ve ${wk.avgProt}g protein (hedefim ${data.settings.calGoal} kcal / ${data.settings.protGoal}g), toplam ${fmtMinutes(wk.focusSum)} odaklanma, aylık bütçemin %${wk.budgetPct} kadarı kaldı. Bu haftamı en fazla 3 net cümlede yorumla ve gelecek hafta için tek bir somut hedef öner.`;
+  }
   jumpToTab('ai');
   setTimeout(() => quickAsk(prompt, true), 120);
 }
@@ -645,12 +792,14 @@ function getActiveRoutines(dateKey = selectedDate) {
 
 function getRoutineBadgeText(r) {
   const type = r.repeat || 'daily';
-  if (type === 'interval') return `Her ${r.interval || 2} günde`;
+  const pack = T();
+  if (type === 'interval') return pack.everyXDays ? pack.everyXDays(r.interval || 2) : `Her ${r.interval || 2} günde`;
   if (type === 'weekly') {
+    const wd = weekdayNames();
     const sorted = WEEKDAY_ORDER.filter(d => (r.days || []).includes(d));
-    return sorted.map(d => WEEKDAY_NAMES[d]).join(', ') || 'Haftalık';
+    return sorted.map(d => wd[d]).join(', ') || pack.weeklyLbl || 'Haftalık';
   }
-  return 'Her gün';
+  return pack.everyDay || 'Her gün';
 }
 
 function changeRepeatType() {
@@ -684,12 +833,14 @@ function shiftDate(delta) {
   d.setDate(d.getDate() + delta);
   selectedDate = getDateKey(d);
   selectedWorkoutDay = d.getDay();
+  animateEntrance = true;
   renderAll();
 }
 
 function goToday() {
   selectedDate = getDateKey();
   selectedWorkoutDay = new Date().getDay();
+  animateEntrance = true;
   renderAll();
 }
 
@@ -724,6 +875,7 @@ function renderWeekStrip() {
   const monday = new Date(dObj);
   monday.setDate(dObj.getDate() - mondayOffset);
   const todayKey = getDateKey();
+  const wd = weekdayNames();
 
   let html = '';
   for (let i = 0; i < 7; i++) {
@@ -738,7 +890,7 @@ function renderWeekStrip() {
     const cls = ['strip-day', lv, key === todayKey ? 'today' : '', key === selectedDate ? 'selected' : ''].filter(Boolean).join(' ');
     html += `
       <button type="button" class="${cls}" data-click="selectDay" data-day="${key}">
-        <span class="strip-day-name">${WEEKDAY_NAMES[cur.getDay()]}</span>
+        <span class="strip-day-name">${esc(wd[cur.getDay()])}</span>
         <span class="strip-day-num">${cur.getDate()}</span>
         <span class="strip-day-dot"></span>
       </button>
@@ -751,7 +903,7 @@ function renderWeekStrip() {
 function renderCalendar() {
   const y = calViewDate.getFullYear();
   const m = calViewDate.getMonth();
-  const monthName = calViewDate.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+  const monthName = calViewDate.toLocaleDateString(T().locale || 'tr-TR', { month: 'long', year: 'numeric' });
   document.getElementById('calMonthLabel').textContent = monthName.charAt(0).toUpperCase() + monthName.slice(1);
   const firstDay = new Date(y, m, 1);
   const startOffset = (firstDay.getDay() + 6) % 7;
@@ -774,9 +926,11 @@ function renderCalendar() {
 }
 
 function selectCalendarDay(key) {
+  const changed = key !== selectedDate;
   selectedDate = key;
   selectedWorkoutDay = parseDateKey(key).getDay();
   closeModal('calendarModal');
+  if (changed) animateEntrance = true;
   renderAll();
 }
 
@@ -793,25 +947,19 @@ function calcStreak() {
 }
 
 // --- SU ---
-const waterFunFacts = [
-  'Süper gidiyorsun! Beynin yaklaşık %75 sudan oluşur.',
-  'Harika! Bir bardak su odaklanmanı doğrudan artırır.',
-  'Hedefe bir adım daha yaklaştın!',
-  'Devam! Kasların toparlanması için su en az protein kadar önemli.'
-];
-
 function changeWater(delta) {
   const day = getDay();
   day.water = Math.max(0, Math.min(Math.max(30, data.settings.waterGoal), day.water + delta));
   if (delta > 0) playSound(day.water === data.settings.waterGoal ? 'coin' : 'pop');
-  saveData();
+  saveData({ softList: true });
   if (delta > 0) {
-    if (day.water === data.settings.waterGoal) showToast('Günlük su hedefine ulaştın!');
-    else if (day.water % 3 === 0) showToast(waterFunFacts[Math.floor(Math.random() * waterFunFacts.length)]);
+    const facts = T().waterFacts || [];
+    if (day.water === data.settings.waterGoal) showToast('✓ ' + t('waterTracking'));
+    else if (day.water % 3 === 0 && facts.length) showToast(facts[Math.floor(Math.random() * facts.length)]);
   }
 }
 
-// --- GÖREVLER & ZAMANLI RUTİNLER ---
+// --- GÖREVLER & ZAMANLI RUTİNLER (YERİNDE ÇİZGİ ÇEKME ANİMASYONU) ---
 function addTask() {
   const inp = document.getElementById('newTaskInput');
   const timeInp = document.getElementById('newTaskTime');
@@ -824,65 +972,67 @@ function addTask() {
     day.tasks.push({ id: Date.now(), text, time: timeInp.value || '', done: false });
   } else if (repeat === 'daily') {
     data.routines.push({ id: Date.now(), text, time: timeInp.value || '', repeat: 'daily' });
-    showToast('Her gün tekrarlanan rutin eklendi.');
   } else if (repeat === 'interval') {
     const interval = Math.max(2, Math.min(90, parseInt(document.getElementById('repeatIntervalDays').value, 10) || 4));
     data.routines.push({ id: Date.now(), text, time: timeInp.value || '', repeat: 'interval', interval, startDate: selectedDate });
-    showToast(`Her ${interval} günde bir çıkacak rutin eklendi.`);
   } else if (repeat === 'weekly') {
-    if (selectedWeekdays.size === 0) return showToast('En az bir gün seç (Örn: Ça, Pz).');
+    if (selectedWeekdays.size === 0) return showToast('!');
     data.routines.push({ id: Date.now(), text, time: timeInp.value || '', repeat: 'weekly', days: [...selectedWeekdays] });
-    showToast('Seçili günler için rutin eklendi.');
   }
 
   inp.value = '';
   timeInp.value = '';
   resetRepeatUI();
+  playSound('pop');
   saveData();
 }
 
 function carryOverTasks() {
   const day = getDay();
-  const pending = day.tasks.filter(t => !t.done);
+  const pending = day.tasks.filter(tItem => !tItem.done);
   if (pending.length === 0) return;
   const nextObj = parseDateKey(selectedDate);
   nextObj.setDate(nextObj.getDate() + 1);
   const nextDay = getDay(getDateKey(nextObj));
   let offset = 0;
-  for (const t of pending) {
-    nextDay.tasks.push({ id: Date.now() + (++offset), text: t.text, time: t.time || '', done: false });
+  for (const item of pending) {
+    nextDay.tasks.push({ id: Date.now() + (++offset), text: item.text, time: item.time || '', done: false });
   }
-  day.tasks = day.tasks.filter(t => t.done);
+  day.tasks = day.tasks.filter(tItem => tItem.done);
   playSound('pop');
   saveData();
-  showToast(`${pending.length} görev sonraki güne taşındı.`);
+  showToast(`→ ${pending.length}`);
 }
 
-function toggleRoutineDone(id) {
+function toggleRoutineDone(id, el) {
   const day = getDay();
   const idx = day.doneRoutines.indexOf(id);
-  if (idx >= 0) day.doneRoutines.splice(idx, 1);
-  else {
+  const nowDone = idx < 0;
+  if (nowDone) {
     day.doneRoutines.push(id);
     playSound('pop');
+  } else {
+    day.doneRoutines.splice(idx, 1);
   }
-  saveData();
+  if (el) el.closest('.task-main')?.classList.toggle('done', nowDone);
+  saveData({ softList: true });
 }
 
 function deleteRoutine(id) {
-  if (!confirm('Bu zamanlı rutin tüm günlerden kaldırılsın mı?')) return;
+  if (!confirm('?')) return;
   data.routines = data.routines.filter(r => r.id !== id);
   saveData();
 }
 
-function toggleTaskDone(id) {
+function toggleTaskDone(id, el) {
   const day = getDay();
-  const t = day.tasks.find(x => x.id === id);
-  if (t) {
-    t.done = !t.done;
-    if (t.done) playSound('pop');
+  const item = day.tasks.find(x => x.id === id);
+  if (item) {
+    item.done = !item.done;
+    if (item.done) playSound('pop');
+    if (el) el.closest('.task-main')?.classList.toggle('done', item.done);
   }
-  saveData();
+  saveData({ softList: true });
 }
 
 function deleteTask(id) {
@@ -937,10 +1087,11 @@ function updateProfilePreview() {
   );
   const box = document.getElementById('profPreview');
   if (!res) {
-    box.innerHTML = 'Yaş, boy ve kilo bilgilerini girince günlük hedeflerin burada hesaplanır.';
+    box.textContent = t('profilePreviewEmpty');
     return;
   }
-  box.innerHTML = `Günlük hedefin: <strong>${res.cal} kcal</strong> · <strong>${res.prot}g protein</strong> · <strong>${res.water} bardak su</strong>`;
+  const fmt = T().profilePreviewFmt;
+  box.innerHTML = typeof fmt === 'function' ? fmt(res.cal, res.prot, res.water) : `${res.cal} kcal · ${res.prot}g · ${res.water}`;
 }
 
 function saveProfile(andAskAI = false) {
@@ -952,7 +1103,7 @@ function saveProfile(andAskAI = false) {
   const workoutsPerWeek = parseInt(document.getElementById('profWorkouts').value, 10) || 4;
 
   const res = computeProfileTargets(age, gender, height, weight, goal, workoutsPerWeek);
-  if (!res) return showToast('Yaş, boy ve kilo bilgilerini eksiksiz gir.');
+  if (!res) return showToast(t('profilePreviewEmpty'));
 
   data.profile = { age: Number(age), gender, height: Number(height), weight: round2(Number(weight)), goal, workoutsPerWeek };
   data.settings.calGoal = res.cal;
@@ -964,32 +1115,50 @@ function saveProfile(andAskAI = false) {
   closeModal('profileModal');
   playSound('coin');
   saveData();
-  showToast(`Hedeflerin güncellendi (${res.cal} kcal / ${res.prot}g).`);
+  showToast(`${res.cal} kcal · ${res.prot}g`);
 
   if (andAskAI) {
-    const goalNames = { recomp: 'yağ yakıp kas kazanmak', cut: 'yağ yakmak', bulk: 'kas ve hacim kazanmak', maintain: 'form korumak' };
-    const prompt = `Profilim: ${age} yaş, ${gender === 'female' ? 'kadın' : 'erkek'}, ${height} cm, ${weight} kg. Hedefim ${goalNames[goal] || goal}, haftada ${workoutsPerWeek} gün spor yapıyorum. Günlük hedeflerim ${res.cal} kcal ve ${res.prot}g protein. Bana bu profile uygun kısa bir haftalık antrenman dağılımı ve örnek beslenme düzeni önerir misin?`;
+    const lang = data.settings.lang || 'tr';
+    const goalText = t({ recomp: 'goalRecomp', cut: 'goalCut', bulk: 'goalBulk', maintain: 'goalMaintain' }[goal] || 'goalRecomp');
+    let prompt;
+    if (lang === 'en') {
+      prompt = `My profile: ${age}yo, ${gender}, ${height} cm, ${weight} kg. Goal: ${goalText}, ${workoutsPerWeek} workouts/week. Targets: ${res.cal} kcal and ${res.prot}g protein. Suggest a concise weekly workout split and sample meal outline.`;
+    } else if (lang === 'ru') {
+      prompt = `Мой профиль: ${age} лет, ${gender === 'female' ? 'жен.' : 'муж.'}, ${height} см, ${weight} кг. Цель: ${goalText}, ${workoutsPerWeek} тренировок в неделю. Норма: ${res.cal} ккал и ${res.prot}г белка. Предложи короткий план тренировок на неделю и пример питания.`;
+    } else if (lang === 'sr') {
+      prompt = `Moj profil: ${age} god., ${gender === 'female' ? 'žensko' : 'muško'}, ${height} cm, ${weight} kg. Cilj: ${goalText}, ${workoutsPerWeek} treninga nedeljno. Ciljevi: ${res.cal} kcal i ${res.prot}g proteina. Predloži kratak nedeljni plan treninga i primer ishrane.`;
+    } else {
+      prompt = `Profilim: ${age} yaş, ${gender === 'female' ? 'kadın' : 'erkek'}, ${height} cm, ${weight} kg. Hedefim ${goalText}, haftada ${workoutsPerWeek} gün spor yapıyorum. Günlük hedeflerim ${res.cal} kcal ve ${res.prot}g protein. Bana bu profile uygun kısa bir haftalık antrenman dağılımı ve örnek beslenme düzeni önerir misin?`;
+    }
     jumpToTab('ai');
     setTimeout(() => quickAsk(prompt, true), 120);
   }
 }
 
 // --- SPOR & BESLENME ---
-function setFitnessSub(sub) {
-  fitnessSubTab = sub === 'workout' ? 'workout' : 'nutrition';
+function setFitnessSub(sub, fromUser = true) {
+  const next = sub === 'workout' ? 'workout' : 'nutrition';
+  const changed = next !== fitnessSubTab;
+  fitnessSubTab = next;
   document.getElementById('fitSubNutrition').classList.toggle('active', fitnessSubTab === 'nutrition');
   document.getElementById('fitSubWorkout').classList.toggle('active', fitnessSubTab === 'workout');
-  document.getElementById('fitnessNutritionPanel').hidden = fitnessSubTab !== 'nutrition';
-  document.getElementById('fitnessWorkoutPanel').hidden = fitnessSubTab !== 'workout';
-  renderFitness(getDay());
+  const nutPanel = document.getElementById('fitnessNutritionPanel');
+  const wkPanel = document.getElementById('fitnessWorkoutPanel');
+  nutPanel.hidden = fitnessSubTab !== 'nutrition';
+  wkPanel.hidden = fitnessSubTab !== 'workout';
+  if (fromUser && changed) {
+    animateEntrance = true;
+    replayScreenCards(fitnessSubTab === 'nutrition' ? nutPanel : wkPanel);
+    renderAll();
+  }
 }
 
 function addMacro(customName, customCal, customProt) {
-  const name = customName !== undefined ? customName : (document.getElementById('manualMealName').value.trim() || 'Öğün');
+  const name = customName !== undefined ? customName : (document.getElementById('manualMealName').value.trim() || t('mealDefault'));
   const cal = customCal !== undefined ? customCal : (parseInt(document.getElementById('calInput').value, 10) || 0);
   const prot = customProt !== undefined ? customProt : (parseInt(document.getElementById('protInput').value, 10) || 0);
   if (![cal, prot].every(v => Number.isFinite(v) && v >= 0) || (!cal && !prot)) {
-    return showToast('Geçerli öğün değerleri gir.');
+    return showToast('!');
   }
   const day = getDay();
   day.calories += cal;
@@ -1002,7 +1171,7 @@ function addMacro(customName, customCal, customProt) {
   }
   playSound('pop');
   saveData();
-  showToast(`${name} eklendi (+${cal} kcal, +${prot}g)`);
+  showToast(`${name} (+${cal} kcal, +${prot}g)`);
 }
 
 function deleteMeal(id) {
@@ -1023,12 +1192,11 @@ function toggleFavMeal(mealId) {
   const existingIdx = data.favMeals.findIndex(f => f.name.toLowerCase() === m.name.toLowerCase() && f.cal === m.cal);
   if (existingIdx >= 0) {
     data.favMeals.splice(existingIdx, 1);
-    showToast('Favorilerden çıkarıldı.');
   } else {
     data.favMeals.unshift({ id: Date.now(), name: m.name, cal: m.cal, prot: m.prot });
     if (data.favMeals.length > 12) data.favMeals = data.favMeals.slice(0, 12);
     playSound('pop');
-    showToast(`"${m.name}" sık yediklerine eklendi!`);
+    showToast(`★ ${m.name}`);
   }
   saveData();
 }
@@ -1047,14 +1215,14 @@ function deleteFavMeal(favId) {
 // --- HAFTALIK ANTRENMAN PROGRAMI & DİNLENME SAYACI ---
 function selectWorkoutDay(dayNum) {
   selectedWorkoutDay = Number(dayNum);
-  renderWorkoutPanel(getDay());
+  renderWorkoutPanel(getDay(), false, false);
 }
 
 function saveWorkoutDayTitle() {
   const key = String(selectedWorkoutDay);
   data.workoutPlan[key] ??= { title: '', exercises: [] };
   data.workoutPlan[key].title = document.getElementById('workoutDayTitle').value.trim();
-  saveData();
+  saveData({ softList: true });
 }
 
 function addWorkoutExercise() {
@@ -1069,15 +1237,18 @@ function addWorkoutExercise() {
   saveData();
 }
 
-function toggleExerciseDone(exId) {
+function toggleExerciseDone(exId, el) {
   const day = getDay();
   const idx = day.doneExercises.indexOf(exId);
-  if (idx >= 0) day.doneExercises.splice(idx, 1);
-  else {
+  const nowDone = idx < 0;
+  if (nowDone) {
     day.doneExercises.push(exId);
     playSound('pop');
+  } else {
+    day.doneExercises.splice(idx, 1);
   }
-  saveData();
+  if (el) el.closest('.task-main')?.classList.toggle('done', nowDone);
+  saveData({ softList: true });
 }
 
 function deleteWorkoutExercise(exId) {
@@ -1092,13 +1263,14 @@ function completeDayWorkout() {
   const slot = data.workoutPlan[key] || { title: '', exercises: [] };
   const day = getDay();
   const doneCount = slot.exercises.filter(e => day.doneExercises.includes(e.id)).length;
-  const title = slot.title || `${WEEKDAY_NAMES[selectedWorkoutDay]} Antrenmanı`;
-  const summary = slot.exercises.length > 0 ? `${title} (${doneCount}/${slot.exercises.length} hareket)` : title;
-  const dateStr = parseDateKey(selectedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  const wd = weekdayNames();
+  const title = slot.title || `${wd[selectedWorkoutDay]} · ${t('workout')}`;
+  const summary = slot.exercises.length > 0 ? `${title} (${doneCount}/${slot.exercises.length} ${t('moveWord')})` : title;
+  const dateStr = parseDateKey(selectedDate).toLocaleDateString(T().locale || 'tr-TR', { day: 'numeric', month: 'short' });
   data.workouts.unshift({ id: Date.now(), text: summary, date: dateStr, dateKey: selectedDate });
   playSound('coin');
   saveData();
-  showToast('Antrenman geçmişe kaydedildi!');
+  showToast(`✓ ${title}`);
 }
 
 function openPresetModal() {
@@ -1106,12 +1278,11 @@ function openPresetModal() {
 }
 
 function applyWorkoutPreset(presetKey) {
-  if (!confirm('Haftalık antrenman programın bu şablonla güncellensin mi?')) return;
+  if (!confirm('?')) return;
   data.workoutPlan = buildPlanFromPreset(presetKey);
   closeModal('presetModal');
   playSound('coin');
   saveData();
-  showToast('Antrenman şablonu uygulandı.');
 }
 
 function updateRestTimerUI() {
@@ -1136,7 +1307,7 @@ function startRestTimer(sec) {
       clearInterval(restInterval);
       restInterval = null;
       playSound('coin');
-      showToast('Dinlenme bitti, sıradaki sete geç!');
+      showToast('00:00');
     }
   }, 300);
 }
@@ -1160,7 +1331,7 @@ function recordWeightHistory(numWeight) {
 
 function saveWeight() {
   const raw = parseFloat(document.getElementById('weightInput').value);
-  if (!Number.isFinite(raw) || raw < 25 || raw > 260) return showToast('Geçerli bir kilo değeri gir.');
+  if (!Number.isFinite(raw) || raw < 25 || raw > 260) return showToast('!');
   const val = round2(raw);
   data.weight = String(val);
   data.profile.weight = val;
@@ -1168,14 +1339,14 @@ function saveWeight() {
   document.getElementById('weightInput').value = '';
   playSound('pop');
   saveData();
-  showToast(`Kilo kaydedildi: ${val} kg`);
+  showToast(`${val} kg`);
 }
 
 function addWorkout() {
   const inp = document.getElementById('workoutInput');
   const text = inp.value.trim();
   if (!text) return;
-  const dateStr = parseDateKey(selectedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  const dateStr = parseDateKey(selectedDate).toLocaleDateString(T().locale || 'tr-TR', { day: 'numeric', month: 'short' });
   data.workouts.unshift({ id: Date.now(), text, date: dateStr, dateKey: selectedDate });
   inp.value = '';
   playSound('pop');
@@ -1193,7 +1364,7 @@ function handleMealPhoto(e) {
   if (!file) return;
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 ** 2) {
     clearMealPhoto();
-    return showToast('8 MB veya daha küçük JPG, PNG ya da WebP seç.');
+    return showToast('Max 8 MB (JPG/PNG/WebP)');
   }
   const reader = new FileReader();
   reader.onload = function (ev) {
@@ -1215,10 +1386,10 @@ function handleMealPhoto(e) {
       prev.style.display = 'block';
       document.getElementById('clearPhotoBtn').style.display = 'inline-flex';
     };
-    img.onerror = () => { clearMealPhoto(); showToast('Fotoğraf okunamadı.'); };
+    img.onerror = () => { clearMealPhoto(); showToast('!'); };
     img.src = ev.target.result;
   };
-  reader.onerror = () => { clearMealPhoto(); showToast('Dosya okunamadı.'); };
+  reader.onerror = () => { clearMealPhoto(); showToast('!'); };
   reader.readAsDataURL(file);
 }
 
@@ -1231,10 +1402,7 @@ function clearMealPhoto() {
 
 async function analyzeMeal() {
   const text = document.getElementById('mealTextInput').value.trim();
-  if (!text && !currentMealImageBase64) {
-    showToast('Önce yemek fotoğrafı seç ya da ne yediğini yaz.');
-    return;
-  }
+  if (!text && !currentMealImageBase64) return showToast('!');
   const requestedDay = selectedDate;
   const btn = document.getElementById('analyzeMealBtn');
   if (btn.disabled) return;
@@ -1243,53 +1411,53 @@ async function analyzeMeal() {
   btn.disabled = true;
   btn.textContent = '...';
   box.style.display = 'block';
-  box.innerHTML = '<span style="font-size:13px; color:var(--muted);">Yemek analiz ediliyor...</span>';
+  box.innerHTML = `<span style="font-size:13px; color:var(--muted);">${esc(t('aiAnalyzing'))}</span>`;
   try {
     const res = await fetch('/api/ai', {
       signal: AbortSignal.timeout(25000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode: 'meal', text, imageBase64: currentMealImageBase64 })
+      body: JSON.stringify({ mode: 'meal', text, imageBase64: currentMealImageBase64, lang: data.settings.lang || 'tr' })
     });
     if (!res.headers.get('content-type')?.includes('application/json')) {
-      throw new Error('AI bağlantısı hazır değil. Diğer sekmeleri kullanabilirsin.');
+      throw new Error('AI unavailable');
     }
     const json = await res.json();
-    if (!res.ok || json.error) throw new Error(json.error || 'AI yanıt vermedi.');
+    if (!res.ok || json.error) throw new Error(json.error || 'AI error');
     if (!Number.isFinite(json.calories) || !Number.isFinite(json.protein) || json.calories < 0 || json.protein < 0) {
-      throw new Error('Öğün değerleri okunamadı.');
+      throw new Error('Parse error');
     }
     lastAiMeal = { ...json, date: requestedDay };
     box.innerHTML = `
-      <div style="font-weight:700; font-size:14px; margin-bottom:4px;">${esc(json.name || 'Tahmini Öğün')}</div>
+      <div style="font-weight:700; font-size:14px; margin-bottom:4px;">${esc(json.name || t('mealDefault'))}</div>
       <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">
-        Tahmini: <strong id="aiMealCalAnim" style="color:var(--amber);">0 kcal</strong> &bull; <strong id="aiMealProtAnim" style="color:var(--green);">0g protein</strong>
+        ${esc(t('aiEstimated'))} <strong id="aiMealCalAnim" style="color:var(--amber);">0 kcal</strong> &bull; <strong id="aiMealProtAnim" style="color:var(--green);">0g</strong>
         ${json.note ? `<div style="margin-top:4px; font-size:12px;">${esc(json.note)}</div>` : ''}
       </div>
-      <button type="button" class="btn btn-green btn-sm" data-click="confirmAiMeal">Onayla ve Ekle</button>
+      <button type="button" class="btn btn-green btn-sm" data-click="confirmAiMeal">${esc(t('aiConfirmAdd'))}</button>
     `;
     animateNumber(document.getElementById('aiMealCalAnim'), json.calories, v => `${Math.round(v)} kcal`, { fromZero: true, duration: 850 });
-    animateNumber(document.getElementById('aiMealProtAnim'), json.protein, v => `${Math.round(v)}g protein`, { fromZero: true, duration: 850 });
+    animateNumber(document.getElementById('aiMealProtAnim'), json.protein, v => `${Math.round(v)}g ${t('protein').toLowerCase()}`, { fromZero: true, duration: 850 });
     playSound('pop');
   } catch (err) {
-    box.innerHTML = `<span style="font-size:12.5px; color:var(--coral);">${esc(err.name === 'TimeoutError' ? 'Yanıt gecikti, tekrar dene.' : err.message)}</span>`;
+    box.innerHTML = `<span style="font-size:12.5px; color:var(--coral);">${esc(err.name === 'TimeoutError' ? 'Timeout' : err.message)}</span>`;
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Hesapla';
+    btn.textContent = t('calculate');
   }
 }
 
 function confirmAiMeal() {
   if (!lastAiMeal) return;
-  if (lastAiMeal.date !== selectedDate) return showToast('Öğünü eklemek için analiz ettiğin güne dön.');
-  addMacro(lastAiMeal.name || 'AI Öğün', parseInt(lastAiMeal.calories, 10) || 0, parseInt(lastAiMeal.protein, 10) || 0);
+  if (lastAiMeal.date !== selectedDate) return;
+  addMacro(lastAiMeal.name || t('mealDefault'), parseInt(lastAiMeal.calories, 10) || 0, parseInt(lastAiMeal.protein, 10) || 0);
   document.getElementById('aiMealResult').style.display = 'none';
   document.getElementById('mealTextInput').value = '';
   clearMealPhoto();
   lastAiMeal = null;
 }
 
-// --- GELİŞİM: ODAK ZAMANLAYICI & PROJE ALT ADIMLARI ---
+// --- GELİŞİM: AYARLANABİLİR ODAK ZAMANLAYICI & PROJELER ---
 function formatClock(totalSec) {
   const s = Math.max(0, Math.floor(totalSec));
   const m = String(Math.floor(s / 60)).padStart(2, '0');
@@ -1298,37 +1466,69 @@ function formatClock(totalSec) {
 }
 
 function updateTimerUI() {
-  const displaySec = timerMode === 'pomo' ? Math.max(0, POMO_SECONDS - timerElapsedSec) : timerElapsedSec;
+  const targetMin = getFocusMinutesSetting();
+  const targetSec = targetMin * 60;
+  const displaySec = timerMode === 'pomo' ? Math.max(0, targetSec - timerElapsedSec) : timerElapsedSec;
+
   const dispEl = document.getElementById('timerDisplay');
   if (dispEl) dispEl.textContent = formatClock(displaySec);
 
   const startBtn = document.getElementById('timerStartBtn');
-  if (startBtn) startBtn.textContent = timerRunning ? 'Duraklat' : (timerElapsedSec > 0 ? 'Devam Et' : 'Başlat');
+  if (startBtn) startBtn.textContent = timerRunning ? t('pause') : (timerElapsedSec > 0 ? t('resume') : t('start'));
 
   const finishBtn = document.getElementById('timerFinishBtn');
   if (finishBtn) finishBtn.classList.toggle('visible', timerElapsedSec > 0);
 
-  document.getElementById('timerModePomo')?.classList.toggle('active', timerMode === 'pomo');
+  const pomoBtn = document.getElementById('timerModePomo');
+  if (pomoBtn) {
+    pomoBtn.classList.toggle('active', timerMode === 'pomo');
+    pomoBtn.textContent = `${targetMin} ${T().minShort || 'dk'}`;
+  }
   document.getElementById('timerModeFree')?.classList.toggle('active', timerMode === 'free');
+
+  const presetRow = document.getElementById('timerPresetRow');
+  if (presetRow) {
+    presetRow.hidden = timerMode !== 'pomo';
+    presetRow.classList.toggle('locked', timerRunning || timerElapsedSec > 0);
+    presetRow.querySelectorAll('.timer-chip').forEach(ch => {
+      ch.classList.toggle('active', Number(ch.dataset.min) === targetMin);
+    });
+  }
+
+  const customInp = document.getElementById('customTimerMin');
+  if (customInp && document.activeElement !== customInp) customInp.value = String(targetMin);
 
   const proj = data.projects.find(p => p.id === timerProjectId);
   if (!proj) timerProjectId = null;
   const lbl = document.getElementById('timerProjectLabel');
-  if (lbl) lbl.textContent = proj ? proj.name : 'Genel Odak';
+  if (lbl) lbl.textContent = proj ? proj.name : t('generalFocus');
 }
 
 function setTimerMode(mode) {
-  if (timerRunning) return showToast('Mod değiştirmek için önce sayacı duraklat.');
+  if (timerRunning) return;
   timerMode = mode === 'free' ? 'free' : 'pomo';
   timerElapsedSec = 0;
   updateTimerUI();
 }
 
+function setFocusDuration(minutes) {
+  if (timerRunning || timerElapsedSec > 0) return;
+  const clamped = Math.max(1, Math.min(180, Math.round(Number(minutes) || 25)));
+  data.settings.focusMinutes = clamped;
+  timerMode = 'pomo';
+  playSound('pop');
+  saveData({ softList: true });
+}
+
+function setCustomTimerMin() {
+  const inp = document.getElementById('customTimerMin');
+  if (!inp) return;
+  setFocusDuration(inp.value);
+}
+
 function selectFocusProject(id) {
   timerProjectId = timerProjectId === id ? null : id;
-  renderGrowth();
-  const proj = data.projects.find(p => p.id === timerProjectId);
-  showToast(proj ? `Odak sayacı "${proj.name}" için seçildi.` : 'Odak sayacı Genel Odak modunda.');
+  renderGrowth(false, false);
 }
 
 function toggleFocusTimer() {
@@ -1341,14 +1541,15 @@ function toggleFocusTimer() {
   }
   timerRunning = true;
   timerLastTick = Date.now();
+  const targetSec = getFocusMinutesSetting() * 60;
   timerInterval = setInterval(() => {
     const now = Date.now();
     const delta = Math.floor((now - timerLastTick) / 1000);
     if (delta <= 0) return;
     timerLastTick += delta * 1000;
     timerElapsedSec += delta;
-    if (timerMode === 'pomo' && timerElapsedSec >= POMO_SECONDS) {
-      timerElapsedSec = POMO_SECONDS;
+    if (timerMode === 'pomo' && timerElapsedSec >= targetSec) {
+      timerElapsedSec = targetSec;
       finishFocusTimer(true);
       return;
     }
@@ -1359,7 +1560,7 @@ function toggleFocusTimer() {
 
 function finishFocusTimer(autoComplete = false) {
   if (!autoComplete && timerElapsedSec === 0) return;
-  const mins = autoComplete ? 25 : Math.max(1, Math.round(timerElapsedSec / 60));
+  const mins = autoComplete ? getFocusMinutesSetting() : Math.max(1, Math.round(timerElapsedSec / 60));
   timerRunning = false;
   clearInterval(timerInterval);
   timerInterval = null;
@@ -1373,7 +1574,7 @@ function finishFocusTimer(autoComplete = false) {
   playSound('coin');
   saveData();
   updateTimerUI();
-  showToast(proj ? `${proj.name} için +${mins} dk odak kaydedildi!` : `+${mins} dk odak kaydedildi!`);
+  showToast(`+${fmtMinutes(mins)}`);
 }
 
 function resetFocusTimer() {
@@ -1404,7 +1605,7 @@ function addProject() {
 }
 
 function deleteProject(id) {
-  if (!confirm('Bu proje ve alt adımları silinsin mi?')) return;
+  if (!confirm('?')) return;
   data.projects = data.projects.filter(x => x.id !== id);
   if (timerProjectId === id) timerProjectId = data.projects[0] ? data.projects[0].id : null;
   saveData();
@@ -1425,7 +1626,7 @@ function addProjectStep(projectId) {
   saveData();
 }
 
-function toggleProjectStep(projectId, stepId) {
+function toggleProjectStep(projectId, stepId, el) {
   const p = data.projects.find(x => x.id === projectId);
   if (!p || !p.steps) return;
   const s = p.steps.find(x => x.id === stepId);
@@ -1433,7 +1634,19 @@ function toggleProjectStep(projectId, stepId) {
   s.done = !s.done;
   recalcProjectProgress(p);
   playSound(s.done && p.progress === 100 ? 'coin' : 'pop');
-  saveData();
+
+  if (el) {
+    el.closest('.step-main')?.classList.toggle('done', s.done);
+    const card = el.closest('.project-card-item');
+    if (card) {
+      const doneCount = p.steps.filter(st => st.done).length;
+      const metaEl = card.querySelector('.project-meta');
+      if (metaEl) metaEl.textContent = `${doneCount}/${p.steps.length} ${t('stepWord')} (%${p.progress}) · ${fmtMinutes(p.focusMinutes || 0)}`;
+      const barEl = card.querySelector('.progress-fill');
+      if (barEl) barEl.style.width = `${p.progress}%`;
+    }
+  }
+  saveData({ softList: true });
 }
 
 function deleteProjectStep(projectId, stepId) {
@@ -1463,22 +1676,33 @@ function populateCategorySelect() {
   if (sel) {
     const list = txMode === 'in' ? INCOME_CATS : EXPENSE_CATS;
     const current = sel.value;
-    sel.innerHTML = list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    sel.innerHTML = list.map(c => `<option value="${esc(c)}">${esc(catLabel(c))}</option>`).join('');
     if (list.includes(current)) sel.value = current;
   }
   const fixedSel = document.getElementById('fixedCategory');
-  if (fixedSel && fixedSel.options.length === 0) {
-    fixedSel.innerHTML = EXPENSE_CATS.filter(c => c !== 'Birikim Aktarımı')
-      .map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  if (fixedSel) {
+    const currentFixed = fixedSel.value;
+    const fList = EXPENSE_CATS.filter(c => c !== 'Birikim Aktarımı');
+    fixedSel.innerHTML = fList.map(c => `<option value="${esc(c)}">${esc(catLabel(c))}</option>`).join('');
+    if (fList.includes(currentFixed)) fixedSel.value = currentFixed;
   }
 }
 
-function setBudgetSub(sub) {
-  budgetSubTab = sub === 'plan' ? 'plan' : 'tx';
+function setBudgetSub(sub, fromUser = true) {
+  const next = sub === 'plan' ? 'plan' : 'tx';
+  const changed = next !== budgetSubTab;
+  budgetSubTab = next;
   document.getElementById('budgetSubTx').classList.toggle('active', budgetSubTab === 'tx');
   document.getElementById('budgetSubPlan').classList.toggle('active', budgetSubTab === 'plan');
-  document.getElementById('budgetTxPanel').hidden = budgetSubTab !== 'tx';
-  document.getElementById('budgetPlanPanel').hidden = budgetSubTab !== 'plan';
+  const txP = document.getElementById('budgetTxPanel');
+  const plP = document.getElementById('budgetPlanPanel');
+  txP.hidden = budgetSubTab !== 'tx';
+  plP.hidden = budgetSubTab !== 'plan';
+  if (fromUser && changed) {
+    animateEntrance = true;
+    replayScreenCards(budgetSubTab === 'tx' ? txP : plP);
+    renderAll();
+  }
 }
 
 function setTxMode(mode) {
@@ -1508,13 +1732,13 @@ function addFixedExpense() {
   const category = document.getElementById('fixedCategory').value || 'Fatura (Elektrik/Su/İnt)';
   const title = document.getElementById('fixedTitle').value.trim();
   const amount = parseFloat(document.getElementById('fixedAmount').value);
-  if (!title || !Number.isFinite(amount) || amount <= 0) return showToast('Gider adı ve aylık tutarını gir.');
+  if (!title || !Number.isFinite(amount) || amount <= 0) return showToast('!');
   data.fixedExpenses.push({ id: Date.now(), title, amount: round2(amount), category, active: true });
   closeModal('fixedModal');
   budgetAnimPending = true;
   playSound('cashOut');
   saveData();
-  showToast(`Sabit gider eklendi: ${title}`);
+  showToast(`−${fmtNum(amount)} ${data.settings.currency}`);
 }
 
 function toggleFixedExpense(id) {
@@ -1527,7 +1751,7 @@ function toggleFixedExpense(id) {
 }
 
 function deleteFixedExpense(id) {
-  if (!confirm('Bu sabit aylık gider silinsin mi?')) return;
+  if (!confirm('?')) return;
   data.fixedExpenses = data.fixedExpenses.filter(f => f.id !== id);
   budgetAnimPending = true;
   saveData();
@@ -1548,38 +1772,35 @@ function openIncomeModal() {
 
 function saveMonthlyIncome() {
   const val = parseFloat(document.getElementById('monthlyIncomeInput').value);
-  if (!Number.isFinite(val) || val < 0) return showToast('Geçerli bir tutar gir.');
+  if (!Number.isFinite(val) || val < 0) return showToast('!');
   data.monthlyIncome = round2(val);
   closeModal('incomeModal');
   budgetAnimPending = true;
   playSound('cashIn');
   saveData();
-  showToast('Aylık gelir güncellendi.');
 }
 
 function addGoal() {
   const name = document.getElementById('goalName').value.trim();
   const target = parseFloat(document.getElementById('goalTarget').value);
-  if (!name || !Number.isFinite(target) || target <= 0) return showToast('Hedef adı ve tutarını gir.');
+  if (!name || !Number.isFinite(target) || target <= 0) return showToast('!');
   data.goals.push({ id: Date.now(), name, saved: 0, target: round2(target) });
   closeModal('goalAddModal');
   playSound('pop');
   saveData();
-  showToast(`Hedef oluşturuldu: ${name}`);
 }
 
 function setGoalMode(mode) {
   goalModalMode = mode === 'sub' ? 'sub' : 'add';
   document.getElementById('goalModeAdd').classList.toggle('active', goalModalMode === 'add');
   document.getElementById('goalModeSub').classList.toggle('active', goalModalMode === 'sub');
-  document.getElementById('moneyLinkCashLabel').textContent =
-    goalModalMode === 'add' ? 'Kalan bütçeden düş' : 'Kalan bütçeye geri ekle';
+  document.getElementById('moneyLinkCashLabel').textContent = goalModalMode === 'add' ? t('linkCashAdd') : t('linkCashSub');
 }
 
 function openMoneyModal(id) {
   activeGoalId = id;
   const g = data.goals.find(x => x.id === id);
-  document.getElementById('moneyModalTitle').textContent = g ? `${g.name} (${data.settings.currency})` : 'Birikim İşlemi';
+  document.getElementById('moneyModalTitle').textContent = g ? `${g.name} (${data.settings.currency})` : t('moneyModalTitle');
   document.getElementById('moneyDeltaInput').value = '';
   document.getElementById('moneyLinkCash').checked = true;
   setGoalMode('add');
@@ -1589,14 +1810,14 @@ function openMoneyModal(id) {
 
 function confirmAddMoney() {
   const raw = parseFloat(document.getElementById('moneyDeltaInput').value);
-  if (!Number.isFinite(raw) || raw === 0 || activeGoalId == null) return showToast('Geçerli bir tutar gir.');
+  if (!Number.isFinite(raw) || raw === 0 || activeGoalId == null) return showToast('!');
   const g = data.goals.find(x => x.id === activeGoalId);
   if (!g) return;
 
   const amount = round2(Math.abs(raw));
   const mode = raw < 0 ? 'sub' : goalModalMode;
   const linkCash = document.getElementById('moneyLinkCash').checked;
-  const dateStr = parseDateKey(selectedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  const dateStr = parseDateKey(selectedDate).toLocaleDateString(T().locale || 'tr-TR', { day: 'numeric', month: 'short' });
   const monthKey = selectedDate.slice(0, 7);
 
   budgetAnimPending = true;
@@ -1605,7 +1826,7 @@ function confirmAddMoney() {
     if (linkCash) {
       data.transactions.unshift({
         id: Date.now(),
-        title: `${g.name} birikimi`,
+        title: g.name,
         amount,
         type: 'out',
         category: 'Birikim Aktarımı',
@@ -1614,15 +1835,15 @@ function confirmAddMoney() {
       });
     }
     playSound('cashIn');
-    showToast(`${g.name} hedefine +${fmtNum(amount)} ${data.settings.currency} eklendi!`);
+    showToast(`+${fmtNum(amount)} ${data.settings.currency}`);
   } else {
     const deducted = round2(Math.min(g.saved, amount));
-    if (deducted <= 0) return showToast('Bu hedefte çıkarılacak bakiye yok.');
+    if (deducted <= 0) return showToast('!');
     g.saved = round2(g.saved - deducted);
     if (linkCash) {
       data.transactions.unshift({
         id: Date.now(),
-        title: `${g.name} çekimi`,
+        title: g.name,
         amount: deducted,
         type: 'in',
         category: 'Birikimden Çekim',
@@ -1631,7 +1852,7 @@ function confirmAddMoney() {
       });
     }
     playSound('cashOut');
-    showToast(`${g.name} hedefinden -${fmtNum(deducted)} ${data.settings.currency} çıkarıldı.`);
+    showToast(`−${fmtNum(deducted)} ${data.settings.currency}`);
   }
 
   closeModal('moneyModal');
@@ -1639,7 +1860,7 @@ function confirmAddMoney() {
 }
 
 function deleteGoal(id) {
-  if (!confirm('Bu birikim hedefi silinsin mi?')) return;
+  if (!confirm('?')) return;
   data.goals = data.goals.filter(x => x.id !== id);
   saveData();
 }
@@ -1647,10 +1868,10 @@ function deleteGoal(id) {
 function addTx() {
   const cat = document.getElementById('txCategory').value || 'Diğer';
   const titleInput = document.getElementById('txTitle').value.trim();
-  const title = titleInput || cat;
+  const title = titleInput || catLabel(cat);
   const amount = parseFloat(document.getElementById('txAmount').value);
-  if (!Number.isFinite(amount) || amount <= 0) return showToast('Geçerli bir tutar gir.');
-  const dateStr = parseDateKey(selectedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  if (!Number.isFinite(amount) || amount <= 0) return showToast('!');
+  const dateStr = parseDateKey(selectedDate).toLocaleDateString(T().locale || 'tr-TR', { day: 'numeric', month: 'short' });
   data.transactions.unshift({
     id: Date.now(),
     title,
@@ -1664,7 +1885,7 @@ function addTx() {
   budgetAnimPending = true;
   playSound(txMode === 'in' ? 'cashIn' : 'cashOut');
   saveData();
-  showToast(txMode === 'in' ? `+${fmtNum(amount)} ${data.settings.currency} gelir eklendi.` : `-${fmtNum(amount)} ${data.settings.currency} harcama düşüldü.`);
+  showToast(`${txMode === 'in' ? '+' : '−'}${fmtNum(amount)} ${data.settings.currency}`);
 }
 
 function deleteTx(id) {
@@ -1675,6 +1896,7 @@ function deleteTx(id) {
 
 // --- AYARLAR & YEDEK ---
 function openSettings() {
+  document.getElementById('setLang').value = data.settings.lang || 'tr';
   document.getElementById('setWaterGoal').value = data.settings.waterGoal;
   document.getElementById('setCalGoal').value = data.settings.calGoal;
   document.getElementById('setProtGoal').value = data.settings.protGoal;
@@ -1684,6 +1906,8 @@ function openSettings() {
 }
 
 function saveSettings() {
+  const nextLang = document.getElementById('setLang').value;
+  if (['tr', 'en', 'ru', 'sr'].includes(nextLang)) data.settings.lang = nextLang;
   data.settings.waterGoal = Math.max(1, parseInt(document.getElementById('setWaterGoal').value, 10) || 10);
   data.settings.calGoal = Math.max(500, parseInt(document.getElementById('setCalGoal').value, 10) || 2200);
   data.settings.protGoal = Math.max(20, parseInt(document.getElementById('setProtGoal').value, 10) || 130);
@@ -1691,7 +1915,7 @@ function saveSettings() {
   data.settings.sound = document.getElementById('setSound').checked;
   closeModal('settingsModal');
   saveData();
-  showToast('Ayarlar kaydedildi.');
+  showToast('✓');
 }
 
 function exportBackup() {
@@ -1702,26 +1926,27 @@ function exportBackup() {
   a.download = `kflow-yedek-${getDateKey()}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast('Yedek dosyası indirildi.');
+  showToast('✓');
 }
 
 async function importBackup(e) {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
-  if (file.size > 8 * 1024 ** 2) return showToast('8 MB veya daha küçük yedek seç.');
+  if (file.size > 8 * 1024 ** 2) return showToast('Max 8 MB');
   try {
     const next = validateData(JSON.parse(await file.text()));
-    if (!confirm('Mevcut KFlow kayıtları bu yedekle değiştirilsin mi?')) return;
+    if (!confirm('?')) return;
     localStorage.setItem(V2_KEY, JSON.stringify(next));
     data = next;
     storageBlocked = false;
     document.getElementById('saveWarning').hidden = true;
     closeModal('settingsModal');
+    animateEntrance = true;
     renderAll();
-    showToast('Yedek geri yüklendi.');
+    showToast('✓');
   } catch {
-    showToast('Yedek yüklenemedi. Mevcut kayıtlar korundu.');
+    showToast('!');
   }
 }
 
@@ -1736,7 +1961,6 @@ function clearChat() {
   const box = document.getElementById('chatBox');
   box.querySelectorAll('.msg').forEach(m => m.remove());
   document.getElementById('aiWelcome').hidden = false;
-  showToast('Yeni sohbet başlatıldı.');
 }
 
 function addChatMsg(text, sender, isTyping = false) {
@@ -1784,7 +2008,7 @@ async function sendToAI() {
     calGoal: data.settings.calGoal,
     protein: day.protein,
     protGoal: data.settings.protGoal,
-    completed: day.tasks.filter(t => t.done).length + day.doneRoutines.filter(id => activeRoutines.some(r => r.id === id)).length,
+    completed: day.tasks.filter(tItem => tItem.done).length + day.doneRoutines.filter(id => activeRoutines.some(r => r.id === id)).length,
     totalTasks: day.tasks.length + activeRoutines.length
   } : {};
 
@@ -1794,19 +2018,19 @@ async function sendToAI() {
       signal: AbortSignal.timeout(25000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode: 'chat', question, summary, history: aiHistory.slice(-6) })
+      body: JSON.stringify({ mode: 'chat', question, summary, history: aiHistory.slice(-6), lang: data.settings.lang || 'tr' })
     });
     if (!res.headers.get('content-type')?.includes('application/json')) {
-      throw new Error('AI bağlantısı hazır değil. Diğer sekmeleri kullanabilirsin.');
+      throw new Error('AI unavailable');
     }
     const json = await res.json();
-    if (!res.ok || json.error) throw new Error(json.error || 'AI yanıt vermedi.');
+    if (!res.ok || json.error) throw new Error(json.error || 'AI error');
 
     loadingMsg.textContent = json.reply;
     aiHistory.push({ role: 'user', text: question }, { role: 'model', text: json.reply });
     if (aiHistory.length > 12) aiHistory = aiHistory.slice(-12);
   } catch (err) {
-    loadingMsg.textContent = err.name === 'TimeoutError' ? 'Yanıt gecikti. Biraz sonra tekrar dene.' : err.message;
+    loadingMsg.textContent = err.name === 'TimeoutError' ? 'Timeout' : err.message;
   } finally {
     box.scrollTop = box.scrollHeight;
     btn.disabled = false;
@@ -1814,80 +2038,82 @@ async function sendToAI() {
 }
 
 // --- EKRANI ÇİZ ---
-function renderAll() {
+function renderAll(opts = {}) {
   applyTheme();
+  applyLanguage();
+
+  const softList = Boolean(opts.softList);
+  const fromZero = animateEntrance;
+  animateEntrance = false;
+
   const day = getDay();
   const cur = data.settings.currency || '€';
   const todayKey = getDateKey();
+  const locale = T().locale || 'tr-TR';
 
   const dObj = parseDateKey(selectedDate);
-  const label = dObj.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'short' });
+  const label = dObj.toLocaleDateString(locale, { day: 'numeric', month: 'long', weekday: 'short' });
   const isToday = selectedDate === todayKey;
-  document.getElementById('selectedDateLabel').textContent = isToday ? `Bugün · ${label}` : label;
+  document.getElementById('selectedDateLabel').textContent = isToday ? `${t('today')} · ${label}` : label;
   document.getElementById('jumpTodayBtn').hidden = isToday;
   document.getElementById('streakCount').textContent = calcStreak();
 
   renderWeekStrip();
 
   const screen = document.querySelector('.screen.active').id;
-  if (screen === 'today') renderToday(day, cur);
-  if (screen === 'fitness') renderFitness(day);
-  if (screen === 'growth') renderGrowth();
-  if (screen === 'budget') renderBudget(cur);
+  if (screen === 'today') renderToday(day, cur, fromZero, softList);
+  if (screen === 'fitness') renderFitness(day, fromZero, softList);
+  if (screen === 'growth') renderGrowth(fromZero, softList);
+  if (screen === 'budget') renderBudget(cur, fromZero);
 }
 
-let previousTasks = null;
-
-function renderToday(day, cur) {
+function renderToday(day, cur, fromZero = false, softList = false) {
   const wkCard = document.getElementById('weeklySummaryCard');
   wkCard.hidden = !weeklySummaryOpen;
   if (weeklySummaryOpen) {
     const wk = calcWeeklyStats();
-    document.getElementById('wkWorkouts').textContent = `${wk.workoutsCount} seans`;
+    document.getElementById('wkWorkouts').textContent = `${wk.workoutsCount} ${t('sessions')}`;
     document.getElementById('wkAvgCal').textContent = wk.avgCal > 0 ? `${wk.avgCal} kcal` : '—';
     document.getElementById('wkFocus').textContent = fmtMinutes(wk.focusSum);
-    document.getElementById('wkBudgetPct').textContent = `%${wk.budgetPct}`;
+    document.getElementById('wkBudgetPct').textContent = `${wk.budgetPct}%`;
   }
 
   const score = calcDayScore(selectedDate);
-  animateNumber(document.getElementById('dailyPercent'), score, v => `${Math.round(v)}%`, { duration: 650 });
-  const ring = document.getElementById('dailyRingCircle');
-  if (ring) {
-    ring.style.strokeDasharray = String(RING_CIRC);
-    ring.style.strokeDashoffset = String(RING_CIRC * (1 - score / 100));
-    ring.style.stroke = score >= 100 ? 'var(--green)' : (score >= 50 ? 'var(--primary)' : (score > 0 ? 'var(--amber)' : 'var(--primary)'));
-  }
+  animateNumber(document.getElementById('dailyPercent'), score, v => `${Math.round(v)}%`, { fromZero, duration: fromZero ? 950 : 620 });
+  setScoreRing(score, fromZero);
 
   const activeRoutines = getActiveRoutines(selectedDate);
   const totalTasks = activeRoutines.length + day.tasks.length;
-  const doneTasks = day.doneRoutines.filter(id => activeRoutines.some(r => r.id === id)).length + day.tasks.filter(t => t.done).length;
+  const doneTasks = day.doneRoutines.filter(id => activeRoutines.some(r => r.id === id)).length + day.tasks.filter(tItem => tItem.done).length;
   document.getElementById('heroTasks').textContent = `${doneTasks}/${totalTasks}`;
   document.getElementById('heroWater').textContent = `${day.water}/${data.settings.waterGoal}`;
   document.getElementById('heroCal').textContent = `${day.calories} kcal`;
 
-  document.getElementById('waterVal').textContent = day.water;
+  animateNumber(document.getElementById('waterVal'), day.water, v => String(Math.round(v)), { fromZero, duration: 700 });
   document.getElementById('waterGoalBadge').textContent = `/ ${data.settings.waterGoal}`;
-  document.getElementById('waterBar').style.width = Math.min(100, (day.water / data.settings.waterGoal) * 100) + '%';
+  animateBar(document.getElementById('waterBar'), Math.min(100, (day.water / data.settings.waterGoal) * 100) + '%', fromZero);
 
   const remCal = data.settings.calGoal - day.calories;
   const calEl = document.getElementById('cockpitCal');
-  calEl.textContent = remCal >= 0 ? String(remCal) : `+${Math.abs(remCal)}`;
   calEl.style.color = remCal >= 0 ? 'var(--text)' : 'var(--amber)';
-  document.getElementById('cockpitCalSub').textContent = remCal >= 0 ? 'kalan kcal' : 'hedef üzeri';
-  document.getElementById('cockpitCalBar').style.width = Math.min(100, (day.calories / data.settings.calGoal) * 100) + '%';
-  document.getElementById('cockpitProt').textContent = `${day.protein} / ${data.settings.protGoal}g protein`;
+  animateNumber(calEl, Math.abs(remCal), v => (remCal >= 0 ? String(Math.round(v)) : `+${Math.round(v)}`), { fromZero, duration: 850 });
+  document.getElementById('cockpitCalSub').textContent = remCal >= 0 ? t('remKcal') : t('overGoal');
+  animateBar(document.getElementById('cockpitCalBar'), Math.min(100, (day.calories / data.settings.calGoal) * 100) + '%', fromZero);
+  document.getElementById('cockpitProt').textContent = `${day.protein} / ${data.settings.protGoal}g ${t('protein').toLowerCase()}`;
 
   const bud = calcMonthBudget(selectedDate.slice(0, 7));
   const budEl = document.getElementById('cockpitBudget');
-  budEl.textContent = `${fmtNum(bud.remaining)} ${cur}`;
   budEl.style.color = bud.remaining < 0 ? 'var(--red)' : 'var(--text)';
-  document.getElementById('cockpitSpent').textContent = `${fmtNum(bud.monthOut)} ${cur} harcandı`;
+  animateNumber(budEl, bud.remaining, v => `${fmtNum(v)} ${cur}`, { fromZero, duration: 850 });
+  document.getElementById('cockpitSpent').textContent = `${fmtNum(bud.monthOut)} ${cur} ${t('spentWord')}`;
 
   document.getElementById('cockpitFocus').textContent = fmtMinutes(day.focusMinutes || 0);
-  document.getElementById('cockpitProjects').textContent = `${data.projects.length} aktif proje`;
+  document.getElementById('cockpitProjects').textContent = `${data.projects.length} ${t('activeProjects')}`;
 
-  const hasPending = day.tasks.some(t => !t.done);
+  const hasPending = day.tasks.some(tItem => !tItem.done);
   document.getElementById('carryOverBtn').hidden = !hasPending;
+
+  if (softList) return;
 
   const taskList = document.getElementById('taskList');
   const routineHtml = activeRoutines.map(r => {
@@ -1905,46 +2131,39 @@ function renderToday(day, cur) {
           </div>
         </label>
         <div class="row-actions">
-          <button type="button" class="mini-icon-btn danger" title="Rutini Sil" aria-label="Rutini Sil" data-click="deleteRoutine" data-id="${r.id}">${ICONS.trash}</button>
+          <button type="button" class="mini-icon-btn danger" aria-label="Delete" data-click="deleteRoutine" data-id="${r.id}">${ICONS.trash}</button>
         </div>
       </div>
     `;
   }).join('');
 
-  const tasksHtml = day.tasks.map(t => `
+  const tasksHtml = day.tasks.map(tItem => `
     <div class="list-item">
-      <label class="task-main ${t.done ? 'done' : ''}">
-        <input type="checkbox" ${t.done ? 'checked' : ''} data-change="toggleTaskDone" data-id="${t.id}">
+      <label class="task-main ${tItem.done ? 'done' : ''}">
+        <input type="checkbox" ${tItem.done ? 'checked' : ''} data-change="toggleTaskDone" data-id="${tItem.id}">
         <div class="task-text-wrap">
-          <span class="task-text">${esc(t.text)}</span>
-          ${t.time ? `<div class="task-badges"><span class="badge badge-time">${ICONS.clock} ${esc(t.time)}</span></div>` : ''}
+          <span class="task-text">${esc(tItem.text)}</span>
+          ${tItem.time ? `<div class="task-badges"><span class="badge badge-time">${ICONS.clock} ${esc(tItem.time)}</span></div>` : ''}
         </div>
       </label>
       <div class="row-actions">
-        <button type="button" class="mini-icon-btn danger" title="Görevi Sil" aria-label="Görevi Sil" data-click="deleteTask" data-id="${t.id}">${ICONS.trash}</button>
+        <button type="button" class="mini-icon-btn danger" aria-label="Delete" data-click="deleteTask" data-id="${tItem.id}">${ICONS.trash}</button>
       </div>
     </div>
   `).join('');
 
-  const markup = (routineHtml + tasksHtml) || '<div class="empty-msg">Bu gün için görev veya zamanlı rutin yok.</div>';
-  if (markup !== previousTasks) {
-    taskList.innerHTML = markup;
-    previousTasks = markup;
-  }
+  taskList.innerHTML = (routineHtml + tasksHtml) || `<div class="empty-msg">${esc(t('emptyTasks'))}</div>`;
 }
 
-function renderFitness(day) {
-  document.getElementById('fitSubNutrition').classList.toggle('active', fitnessSubTab === 'nutrition');
-  document.getElementById('fitSubWorkout').classList.toggle('active', fitnessSubTab === 'workout');
-  document.getElementById('fitnessNutritionPanel').hidden = fitnessSubTab !== 'nutrition';
-  document.getElementById('fitnessWorkoutPanel').hidden = fitnessSubTab !== 'workout';
+function renderFitness(day, fromZero = false, softList = false) {
+  setFitnessSub(fitnessSubTab, false);
 
   if (fitnessSubTab === 'nutrition') {
     document.getElementById('macroGoalLabel').textContent = `${data.settings.calGoal} kcal / ${data.settings.protGoal}g`;
-    animateNumber(document.getElementById('calVal'), day.calories, v => String(Math.round(v)), { duration: 750 });
-    animateNumber(document.getElementById('protVal'), day.protein, v => String(Math.round(v)), { duration: 750 });
-    document.getElementById('calBar').style.width = Math.min(100, (day.calories / data.settings.calGoal) * 100) + '%';
-    document.getElementById('protBar').style.width = Math.min(100, (day.protein / data.settings.protGoal) * 100) + '%';
+    animateNumber(document.getElementById('calVal'), day.calories, v => String(Math.round(v)), { fromZero, duration: fromZero ? 900 : 720 });
+    animateNumber(document.getElementById('protVal'), day.protein, v => String(Math.round(v)), { fromZero, duration: fromZero ? 900 : 720 });
+    animateBar(document.getElementById('calBar'), Math.min(100, (day.calories / data.settings.calGoal) * 100) + '%', fromZero);
+    animateBar(document.getElementById('protBar'), Math.min(100, (day.protein / data.settings.protGoal) * 100) + '%', fromZero);
 
     const mealList = document.getElementById('mealList');
     mealList.innerHTML = day.meals.length === 0 ? '' : day.meals.map(m => {
@@ -1956,8 +2175,8 @@ function renderFitness(day) {
             <span style="color:var(--muted); margin-left:6px;">${m.cal} kcal · ${m.prot}g</span>
           </div>
           <div class="row-actions">
-            <button type="button" class="mini-icon-btn ${isFav ? 'starred' : ''}" title="Sık yediklerime ekle" aria-label="Favori" data-click="toggleFavMeal" data-id="${m.id}">${isFav ? ICONS.starFill : ICONS.star}</button>
-            <button type="button" class="mini-icon-btn danger" aria-label="Öğünü sil" data-click="deleteMeal" data-id="${m.id}">${ICONS.x}</button>
+            <button type="button" class="mini-icon-btn ${isFav ? 'starred' : ''}" aria-label="Fav" data-click="toggleFavMeal" data-id="${m.id}">${isFav ? ICONS.starFill : ICONS.star}</button>
+            <button type="button" class="mini-icon-btn danger" aria-label="Delete" data-click="deleteMeal" data-id="${m.id}">${ICONS.x}</button>
           </div>
         </div>
       `;
@@ -1971,16 +2190,16 @@ function renderFitness(day) {
       document.getElementById('favMealList').innerHTML = data.favMeals.map(f => `
         <div class="fav-chip">
           <button type="button" class="fav-chip-add" data-click="addFavMeal" data-id="${f.id}">+ ${esc(f.name)} <span>${f.cal} kcal · ${f.prot}g</span></button>
-          <button type="button" class="fav-chip-rm" aria-label="Favoriden çıkar" data-click="deleteFavMeal" data-id="${f.id}">${ICONS.x}</button>
+          <button type="button" class="fav-chip-rm" aria-label="Remove" data-click="deleteFavMeal" data-id="${f.id}">${ICONS.x}</button>
         </div>
       `).join('');
     }
   } else {
-    renderWorkoutPanel(day);
+    renderWorkoutPanel(day, fromZero, softList);
   }
 }
 
-function renderWorkoutPanel(day) {
+function renderWorkoutPanel(day, fromZero = false, softList = false) {
   document.querySelectorAll('#workoutDayTabs .day-chip').forEach(b => {
     b.classList.toggle('active', Number(b.dataset.day) === selectedWorkoutDay);
   });
@@ -1990,21 +2209,23 @@ function renderWorkoutPanel(day) {
   const titleInp = document.getElementById('workoutDayTitle');
   if (document.activeElement !== titleInp) titleInp.value = slot.title || '';
 
-  const exList = document.getElementById('workoutExerciseList');
-  exList.innerHTML = slot.exercises.length === 0
-    ? '<div class="empty-msg">Bu gün için hareket eklenmedi (dinlenme günü olabilir).</div>'
-    : slot.exercises.map(ex => {
-      const done = day.doneExercises.includes(ex.id);
-      return `
-        <div class="list-item">
-          <label class="task-main ${done ? 'done' : ''}">
-            <input type="checkbox" ${done ? 'checked' : ''} data-change="toggleExerciseDone" data-id="${ex.id}">
-            <span class="task-text">${esc(ex.text)}</span>
-          </label>
-          <button type="button" class="mini-icon-btn danger" aria-label="Hareketi sil" data-click="deleteWorkoutExercise" data-id="${ex.id}">${ICONS.x}</button>
-        </div>
-      `;
-    }).join('');
+  if (!softList) {
+    const exList = document.getElementById('workoutExerciseList');
+    exList.innerHTML = slot.exercises.length === 0
+      ? `<div class="empty-msg">${esc(t('emptyExercises'))}</div>`
+      : slot.exercises.map(ex => {
+        const done = day.doneExercises.includes(ex.id);
+        return `
+          <div class="list-item">
+            <label class="task-main ${done ? 'done' : ''}">
+              <input type="checkbox" ${done ? 'checked' : ''} data-change="toggleExerciseDone" data-id="${ex.id}">
+              <span class="task-text">${esc(ex.text)}</span>
+            </label>
+            <button type="button" class="mini-icon-btn danger" aria-label="Delete" data-click="deleteWorkoutExercise" data-id="${ex.id}">${ICONS.x}</button>
+          </div>
+        `;
+      }).join('');
+  }
 
   updateRestTimerUI();
 
@@ -2019,39 +2240,47 @@ function renderWorkoutPanel(day) {
     const min = Math.min(...vals);
     const max = Math.max(...vals);
     const span = Math.max(1, max - min);
+    const locale = T().locale || 'tr-TR';
     chart.innerHTML = recent.map(r => {
       const pct = max === min ? 65 : Math.round(25 + ((Number(r.weight) - min) / span) * 70);
-      const shortDate = parseDateKey(r.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'numeric' });
+      const shortDate = parseDateKey(r.date).toLocaleDateString(locale, { day: 'numeric', month: 'numeric' });
       return `
         <div class="weight-col">
           <span class="weight-val">${r.weight}</span>
-          <div class="weight-bar-wrap"><div class="weight-bar" style="height:${pct}%;"></div></div>
+          <div class="weight-bar-wrap"><div class="weight-bar" data-target-h="${pct}%" style="height:${fromZero ? '0%' : pct + '%'};"></div></div>
           <span class="weight-date">${shortDate}</span>
         </div>
       `;
     }).join('');
+    if (fromZero) {
+      requestAnimationFrame(() => {
+        chart.querySelectorAll('.weight-bar').forEach(b => { b.style.height = b.dataset.targetH; });
+      });
+    }
   }
 
   const workoutList = document.getElementById('workoutList');
-  workoutList.innerHTML = data.workouts.length === 0 ? '<div class="empty-msg">Henüz antrenman kaydı yok.</div>' : data.workouts.map(w => `
+  workoutList.innerHTML = data.workouts.length === 0 ? `<div class="empty-msg">${esc(t('emptyWorkouts'))}</div>` : data.workouts.map(w => `
     <div class="list-item">
       <div>
         <div style="font-size:14px;">${esc(w.text)}</div>
         <div style="font-size:11px; color:var(--muted);">${esc(w.date)}</div>
       </div>
-      <button type="button" class="mini-icon-btn danger" aria-label="Antrenmanı sil" data-click="deleteWorkout" data-id="${w.id}">${ICONS.trash}</button>
+      <button type="button" class="mini-icon-btn danger" aria-label="Delete" data-click="deleteWorkout" data-id="${w.id}">${ICONS.trash}</button>
     </div>
   `).join('');
 }
 
-function renderGrowth() {
+function renderGrowth(fromZero = false, softList = false) {
   const totalFocus = Object.values(data.days).reduce((sum, d) => sum + (d.focusMinutes || 0), 0);
   document.getElementById('totalFocusBadge').textContent = fmtMinutes(totalFocus);
   updateTimerUI();
 
+  if (softList) return;
+
   const projectList = document.getElementById('projectList');
   if (data.projects.length === 0) {
-    projectList.innerHTML = '<div class="card"><div class="empty-msg">Henüz proje eklenmedi. Aşağıdan ilk hedefini oluştur.</div></div>';
+    projectList.innerHTML = `<div class="card"><div class="empty-msg">${esc(t('emptyProjects'))}</div></div>`;
     return;
   }
 
@@ -2061,72 +2290,77 @@ function renderGrowth() {
     const pct = steps.length > 0 ? Math.round((doneCount / steps.length) * 100) : (p.progress || 0);
     const isFocused = timerProjectId === p.id;
     const meta = steps.length > 0
-      ? `${doneCount}/${steps.length} adım (%${pct}) · ${fmtMinutes(p.focusMinutes || 0)}`
+      ? `${doneCount}/${steps.length} ${t('stepWord')} (%${pct}) · ${fmtMinutes(p.focusMinutes || 0)}`
       : `%${pct} · ${fmtMinutes(p.focusMinutes || 0)}`;
 
     const stepsHtml = steps.length === 0
-      ? '<div style="font-size:12px; color:var(--muted); padding:6px 0;">Alt adım ekleyerek gerçek ilerlemeni takip et.</div>'
+      ? `<div style="font-size:12px; color:var(--muted); padding:6px 0;">${esc(t('emptySteps'))}</div>`
       : steps.map(s => `
         <div class="step-item">
           <label class="step-main ${s.done ? 'done' : ''}">
             <input type="checkbox" ${s.done ? 'checked' : ''} data-change="toggleProjectStep" data-pid="${p.id}" data-sid="${s.id}">
             <span class="step-text">${esc(s.text)}</span>
           </label>
-          <button type="button" class="mini-icon-btn danger" aria-label="Adımı sil" data-click="deleteProjectStep" data-pid="${p.id}" data-sid="${s.id}">${ICONS.x}</button>
+          <button type="button" class="mini-icon-btn danger" aria-label="Delete" data-click="deleteProjectStep" data-pid="${p.id}" data-sid="${s.id}">${ICONS.x}</button>
         </div>
       `).join('');
 
     return `
-      <div class="card">
+      <div class="card project-card-item ${fromZero ? 'anim-item' : ''}">
         <div class="project-head">
           <div style="min-width:0;">
             <div class="project-title">${esc(p.name)}</div>
-            <div class="project-meta">${meta}</div>
+            <div class="project-meta">${esc(meta)}</div>
           </div>
           <div class="project-actions">
-            <button type="button" class="project-focus-btn ${isFocused ? 'active' : ''}" data-click="selectFocusProject" data-id="${p.id}">${isFocused ? 'Seçili' : 'Odaklan'}</button>
-            <button type="button" class="mini-icon-btn danger" aria-label="Projeyi sil" data-click="deleteProject" data-id="${p.id}">${ICONS.trash}</button>
+            <button type="button" class="project-focus-btn ${isFocused ? 'active' : ''}" data-click="selectFocusProject" data-id="${p.id}">${esc(isFocused ? t('selectedBtn') : t('focusBtn'))}</button>
+            <button type="button" class="mini-icon-btn danger" aria-label="Delete" data-click="deleteProject" data-id="${p.id}">${ICONS.trash}</button>
           </div>
         </div>
-        <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:var(--coral);"></div></div>
+        <div class="progress-wrap"><div class="progress-fill" data-target-w="${pct}%" style="width:${fromZero ? '0%' : pct + '%'}; background:var(--coral);"></div></div>
         <div class="step-list">${stepsHtml}</div>
         <div class="step-add-row">
-          <input type="text" id="stepInput-${p.id}" placeholder="Alt adım ekle..." data-keydown="addProjectStep" data-pid="${p.id}">
-          <button type="button" class="btn btn-ghost btn-sm" data-click="addProjectStep" data-pid="${p.id}">Ekle</button>
+          <input type="text" id="stepInput-${p.id}" placeholder="${esc(t('stepPh'))}" data-keydown="addProjectStep" data-pid="${p.id}">
+          <button type="button" class="btn btn-ghost btn-sm" data-click="addProjectStep" data-pid="${p.id}">${esc(t('add'))}</button>
         </div>
       </div>
     `;
   }).join('');
+
+  if (fromZero) {
+    requestAnimationFrame(() => {
+      projectList.querySelectorAll('.progress-fill').forEach(b => { b.style.width = b.dataset.targetW; });
+    });
+  }
 }
 
-function renderBudget(cur) {
+function renderBudget(cur, fromZero = false) {
   populateCategorySelect();
-  setBudgetSub(budgetSubTab);
+  setBudgetSub(budgetSubTab, false);
 
   const dObj = parseDateKey(selectedDate);
   const monthKey = selectedDate.slice(0, 7);
-  const monthLabel = dObj.toLocaleDateString('tr-TR', { month: 'long' });
+  const monthLabel = dObj.toLocaleDateString(T().locale || 'tr-TR', { month: 'long' });
   document.getElementById('budgetMonthLabel').textContent = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
 
   const { monthTxs, activeFixed, fixedOut, totalIn, monthOut, remaining } = calcMonthBudget(monthKey);
   const totalSaved = round2(data.goals.reduce((sum, g) => sum + g.saved, 0));
 
-  const dur = budgetAnimPending ? 1100 : 650;
+  const dur = budgetAnimPending ? 1100 : (fromZero ? 900 : 650);
   budgetAnimPending = false;
 
   const remEl = document.getElementById('remainingBudget');
   remEl.classList.toggle('negative', remaining < 0);
-  animateNumber(remEl, remaining, v => `${fmtNum(v)} ${cur}`, { duration: dur });
-  animateNumber(document.getElementById('monthlyIncomeVal'), totalIn, v => `${fmtNum(v)} ${cur}`, { duration: dur });
-  animateNumber(document.getElementById('monthSpentVal'), monthOut, v => `${fmtNum(v)} ${cur}`, { duration: dur });
-  animateNumber(document.getElementById('totalSaved'), totalSaved, v => `${fmtNum(v)} ${cur}`, { duration: dur });
+  animateNumber(remEl, remaining, v => `${fmtNum(v)} ${cur}`, { fromZero, duration: dur });
+  animateNumber(document.getElementById('monthlyIncomeVal'), totalIn, v => `${fmtNum(v)} ${cur}`, { fromZero, duration: dur });
+  animateNumber(document.getElementById('monthSpentVal'), monthOut, v => `${fmtNum(v)} ${cur}`, { fromZero, duration: dur });
+  animateNumber(document.getElementById('totalSaved'), totalSaved, v => `${fmtNum(v)} ${cur}`, { fromZero, duration: dur });
 
   const spendPct = totalIn > 0 ? Math.min(100, Math.round((monthOut / totalIn) * 100)) : (monthOut > 0 ? 100 : 0);
   const spendBar = document.getElementById('budgetSpendBar');
-  spendBar.style.width = `${spendPct}%`;
   spendBar.style.background = spendPct >= 85 ? 'var(--red)' : (spendPct >= 60 ? 'var(--amber)' : 'var(--green)');
+  animateBar(spendBar, `${spendPct}%`, fromZero);
 
-  // Kategori Dağılımı (İşlemler + Aktif Sabit Giderler)
   const catTotals = {};
   for (const tx of monthTxs) {
     if (tx.type !== 'out') continue;
@@ -2143,48 +2377,52 @@ function renderBudget(cur) {
     catCard.hidden = true;
   } else {
     catCard.hidden = false;
-    document.getElementById('categoryBreakdown').innerHTML = catEntries.map(([cat, val]) => {
+    const catWrap = document.getElementById('categoryBreakdown');
+    catWrap.innerHTML = catEntries.map(([cat, val]) => {
       const pct = monthOut > 0 ? Math.round((val / monthOut) * 100) : 0;
       const color = CAT_COLORS[cat] || 'var(--primary)';
       return `
         <div class="cat-item">
           <div class="cat-head">
-            <span class="cat-name">${esc(cat)}</span>
-            <span class="cat-val">${fmtNum(val)} ${cur} (%${pct})</span>
+            <span class="cat-name">${esc(catLabel(cat))}</span>
+            <span class="cat-val">${fmtNum(val)} ${cur} (${pct}%)</span>
           </div>
           <div class="cat-bar-track">
-            <div class="cat-bar-fill" style="width:${pct}%; background:${color};"></div>
+            <div class="cat-bar-fill" data-target-w="${pct}%" style="width:${fromZero ? '0%' : pct + '%'}; background:${color};"></div>
           </div>
         </div>
       `;
     }).join('');
+    if (fromZero) {
+      requestAnimationFrame(() => {
+        catWrap.querySelectorAll('.cat-bar-fill').forEach(b => { b.style.width = b.dataset.targetW; });
+      });
+    }
   }
 
-  // Son Hareketler
-  document.getElementById('txCountLabel').textContent = `${monthTxs.length} işlem`;
+  document.getElementById('txCountLabel').textContent = `${monthTxs.length} ${t('txWord')}`;
   const txList = document.getElementById('txList');
-  txList.innerHTML = monthTxs.length === 0 ? '<div class="empty-msg">Bu ay için harcama veya gelir kaydı yok.</div>' : monthTxs.map(tx => `
+  txList.innerHTML = monthTxs.length === 0 ? `<div class="empty-msg">${esc(t('emptyTx'))}</div>` : monthTxs.map(tx => `
     <div class="list-item">
       <div style="min-width:0;">
         <div style="font-size:13.5px; font-weight:600; word-break:break-word;">${esc(tx.title)}</div>
         <div style="font-size:11px; color:var(--muted); margin-top:2px;">
-          ${tx.category ? `<span class="tx-cat-badge">${esc(tx.category)}</span>` : ''}${esc(tx.date)}
+          ${tx.category ? `<span class="tx-cat-badge">${esc(catLabel(tx.category))}</span>` : ''}${esc(tx.date)}
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
         <strong style="font-size:14px; color:${tx.type === 'in' ? 'var(--green)' : 'var(--red)'};">
           ${tx.type === 'in' ? '+' : '−'}${fmtNum(tx.amount)} ${cur}
         </strong>
-        <button type="button" class="mini-icon-btn danger" aria-label="İşlemi sil" data-click="deleteTx" data-id="${tx.id}">${ICONS.x}</button>
+        <button type="button" class="mini-icon-btn danger" aria-label="Delete" data-click="deleteTx" data-id="${tx.id}">${ICONS.x}</button>
       </div>
     </div>
   `).join('');
 
-  // Sabit Aylık Giderler
   document.getElementById('fixedTotalLabel').textContent = `${fmtNum(fixedOut)} ${cur}`;
   const fixedList = document.getElementById('fixedList');
   fixedList.innerHTML = data.fixedExpenses.length === 0
-    ? '<div class="empty-msg">Henüz sabit gider yok. Sağ üstteki + Sabit ile ekleyebilirsin.</div>'
+    ? `<div class="empty-msg">${esc(t('emptyFixed'))}</div>`
     : data.fixedExpenses.map(f => {
       const active = f.active !== false;
       return `
@@ -2193,21 +2431,20 @@ function renderBudget(cur) {
             <input type="checkbox" ${active ? 'checked' : ''} data-change="toggleFixedExpense" data-id="${f.id}">
             <div class="task-text-wrap">
               <span class="task-text">${esc(f.title)}</span>
-              <div style="font-size:11px; color:var(--muted);">${esc(f.category || 'Diğer')}${active ? ' · Her ay aktif' : ' · Duraklatıldı'}</div>
+              <div style="font-size:11px; color:var(--muted);">${esc(catLabel(f.category || 'Diğer'))} · ${esc(active ? t('activeMonthly') : t('pausedLbl'))}</div>
             </div>
           </label>
           <div class="row-actions">
             <strong style="font-size:13.5px; color:${active ? 'var(--red)' : 'var(--muted)'}; margin-right:2px;">−${fmtNum(f.amount)} ${cur}</strong>
-            <button type="button" class="mini-icon-btn danger" aria-label="Sabit gideri sil" data-click="deleteFixedExpense" data-id="${f.id}">${ICONS.trash}</button>
+            <button type="button" class="mini-icon-btn danger" aria-label="Delete" data-click="deleteFixedExpense" data-id="${f.id}">${ICONS.trash}</button>
           </div>
         </div>
       `;
     }).join('');
 
-  // Birikim Hedefleri
   const goalList = document.getElementById('goalList');
   goalList.innerHTML = data.goals.length === 0
-    ? '<div class="empty-msg">Henüz birikim hedefi yok. Sağ üstteki + Hedef ile ekleyebilirsin.</div>'
+    ? `<div class="empty-msg">${esc(t('emptyGoals'))}</div>`
     : data.goals.map(g => {
       const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
       return `
@@ -2215,17 +2452,23 @@ function renderBudget(cur) {
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
             <div style="min-width:0;">
               <strong style="font-size:14px;">${esc(g.name)}</strong>
-              <div style="font-size:12px; color:var(--muted);">${fmtNum(g.saved)} ${cur} / ${fmtNum(g.target)} ${cur} (%${pct})</div>
+              <div style="font-size:12px; color:var(--muted);">${fmtNum(g.saved)} ${cur} / ${fmtNum(g.target)} ${cur} (${pct}%)</div>
             </div>
             <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-              <button type="button" class="btn btn-amber btn-sm" data-click="openMoneyModal" data-id="${g.id}">± Para</button>
-              <button type="button" class="mini-icon-btn danger" aria-label="Hedefi sil" data-click="deleteGoal" data-id="${g.id}">${ICONS.trash}</button>
+              <button type="button" class="btn btn-amber btn-sm" data-click="openMoneyModal" data-id="${g.id}">${esc(t('plusMinusMoney'))}</button>
+              <button type="button" class="mini-icon-btn danger" aria-label="Delete" data-click="deleteGoal" data-id="${g.id}">${ICONS.trash}</button>
             </div>
           </div>
-          <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:var(--amber);"></div></div>
+          <div class="progress-wrap"><div class="progress-fill" data-target-w="${pct}%" style="width:${fromZero ? '0%' : pct + '%'}; background:var(--amber);"></div></div>
         </div>
       `;
     }).join('');
+
+  if (fromZero) {
+    requestAnimationFrame(() => {
+      goalList.querySelectorAll('.progress-fill').forEach(b => { b.style.width = b.dataset.targetW; });
+    });
+  }
 }
 
 const controls = {
@@ -2252,7 +2495,7 @@ const controls = {
   updateProfilePreview: () => updateProfilePreview(),
   saveProfile: () => saveProfile(false),
   saveProfileAndAskAI: () => saveProfile(true),
-  setFitnessSub: el => setFitnessSub(el.dataset.sub),
+  setFitnessSub: el => setFitnessSub(el.dataset.sub, true),
   handleMealPhoto: (el, event) => handleMealPhoto(event),
   clearMealPhoto: () => clearMealPhoto(),
   analyzeMeal: () => analyzeMeal(),
@@ -2267,7 +2510,7 @@ const controls = {
   selectWorkoutDay: el => selectWorkoutDay(Number(el.dataset.day)),
   saveWorkoutDayTitle: () => saveWorkoutDayTitle(),
   addWorkoutExercise: () => addWorkoutExercise(),
-  toggleExerciseDone: el => toggleExerciseDone(Number(el.dataset.id)),
+  toggleExerciseDone: el => toggleExerciseDone(Number(el.dataset.id), el),
   deleteWorkoutExercise: el => deleteWorkoutExercise(Number(el.dataset.id)),
   completeDayWorkout: () => completeDayWorkout(),
   startRestTimer: el => startRestTimer(Number(el.dataset.sec)),
@@ -2275,6 +2518,8 @@ const controls = {
   saveWeight: () => saveWeight(),
   addWorkout: () => addWorkout(),
   setTimerMode: el => setTimerMode(el.dataset.mode),
+  setFocusDuration: el => setFocusDuration(Number(el.dataset.min)),
+  setCustomTimerMin: () => setCustomTimerMin(),
   toggleFocusTimer: () => toggleFocusTimer(),
   finishFocusTimer: () => finishFocusTimer(false),
   resetFocusTimer: () => resetFocusTimer(),
@@ -2282,9 +2527,9 @@ const controls = {
   addProject: () => addProject(),
   deleteProject: el => deleteProject(Number(el.dataset.id)),
   addProjectStep: el => addProjectStep(Number(el.dataset.pid)),
-  toggleProjectStep: el => toggleProjectStep(Number(el.dataset.pid), Number(el.dataset.sid)),
+  toggleProjectStep: el => toggleProjectStep(Number(el.dataset.pid), Number(el.dataset.sid), el),
   deleteProjectStep: el => deleteProjectStep(Number(el.dataset.pid), Number(el.dataset.sid)),
-  setBudgetSub: el => setBudgetSub(el.dataset.sub),
+  setBudgetSub: el => setBudgetSub(el.dataset.sub, true),
   openTxModal: () => openTxModal(),
   txBackdrop: (el, event) => { if (event.target === el) closeModal('txModal'); },
   closeTxModal: () => closeModal('txModal'),
@@ -2305,9 +2550,9 @@ const controls = {
   addGoal: () => addGoal(),
   addTx: () => addTx(),
   setGoalMode: el => setGoalMode(el.dataset.mode),
-  askDay: () => quickAsk('Seçili günün verilerine bakıp kısa bir analiz ve tavsiye ver.', true),
-  askMeal: () => quickAsk('Yüksek proteinli, pratik ve sağlıklı bir öğün fikri ver.'),
-  askFocus: () => quickAsk('Bu hafta için kolay uygulanabilir, net bir odak planı öner.'),
+  askDay: () => quickAsk(t('prompts.day'), true),
+  askMeal: () => quickAsk(t('prompts.meal')),
+  askFocus: () => quickAsk(t('prompts.focus')),
   sendToAI: () => sendToAI(),
   clearChat: () => clearChat(),
   toggleShareDay: () => syncSharePill(),
@@ -2328,9 +2573,9 @@ const controls = {
   moneyBackdrop: (el, event) => { if (event.target === el) closeModal('moneyModal'); },
   closeMoney: () => closeModal('moneyModal'),
   confirmAddMoney: () => confirmAddMoney(),
-  toggleRoutineDone: el => toggleRoutineDone(Number(el.dataset.id)),
+  toggleRoutineDone: el => toggleRoutineDone(Number(el.dataset.id), el),
   deleteRoutine: el => deleteRoutine(Number(el.dataset.id)),
-  toggleTaskDone: el => toggleTaskDone(Number(el.dataset.id)),
+  toggleTaskDone: el => toggleTaskDone(Number(el.dataset.id), el),
   deleteTask: el => deleteTask(Number(el.dataset.id)),
   deleteMeal: el => deleteMeal(Number(el.dataset.id)),
   deleteWorkout: el => deleteWorkout(Number(el.dataset.id)),

@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#000000" id="metaThemeColor">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icon.png">
@@ -47,7 +47,7 @@
           <span id="selectedDateLabel">Bugün</span>
         </button>
         <div class="strip-controls">
-          <button type="button" class="strip-today-pill" id="jumpTodayBtn" data-click="goToday" hidden>Bugün</button>
+          <button type="button" class="strip-today-pill" id="jumpTodayBtn" data-click="goToday" data-i18n="today" hidden>Bugün</button>
           <button type="button" class="strip-arrow" aria-label="Önceki Hafta" data-click="previousWeek">
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
           </button>
@@ -62,37 +62,37 @@
     <main>
       <!-- 1. ÖZET -->
       <section id="today" class="screen active">
-        <div class="card weekly-card" id="weeklySummaryCard" hidden>
+        <div class="card weekly-card anim-item" id="weeklySummaryCard" hidden>
           <div class="card-header">
-            <div class="card-title">Haftalık Özet · Son 7 Gün</div>
+            <div class="card-title" data-i18n="weeklyTitle">Haftalık Özet · Son 7 Gün</div>
             <button type="button" class="mini-icon-btn" aria-label="Kapat" data-click="hideWeeklySummary">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
             </button>
           </div>
           <div class="weekly-metrics">
             <div class="weekly-stat">
-              <span>Antrenman</span>
+              <span data-i18n="workoutsLbl">Antrenman</span>
               <strong id="wkWorkouts">0</strong>
             </div>
             <div class="weekly-stat">
-              <span>Ort. Kalori</span>
+              <span data-i18n="avgCalLbl">Ort. Kalori</span>
               <strong id="wkAvgCal">0</strong>
             </div>
             <div class="weekly-stat">
-              <span>Odaklanma</span>
+              <span data-i18n="focus">Odaklanma</span>
               <strong id="wkFocus">0 dk</strong>
             </div>
             <div class="weekly-stat">
-              <span>Bütçe Kalan</span>
+              <span data-i18n="budgetLeftLbl">Bütçe Kalan</span>
               <strong id="wkBudgetPct">%100</strong>
             </div>
           </div>
-          <button type="button" class="btn btn-ai" style="width:100%; margin-top:12px;" data-click="askWeeklyReview">
+          <button type="button" class="btn btn-ai" style="width:100%; margin-top:12px;" data-click="askWeeklyReview" data-i18n="aiWeeklyBtn">
             KFlow AI ile Haftamı Yorumla
           </button>
         </div>
 
-        <div class="card hero-card">
+        <div class="card hero-card anim-item">
           <div class="hero-ring-wrap">
             <svg class="score-ring" viewBox="0 0 112 112" aria-hidden="true">
               <circle class="ring-track" cx="56" cy="56" r="46"></circle>
@@ -100,32 +100,32 @@
             </svg>
             <div class="ring-center">
               <strong id="dailyPercent">0%</strong>
-              <span>Skor</span>
+              <span data-i18n="score">Skor</span>
             </div>
           </div>
           <div class="hero-stats">
             <div class="hero-row">
               <span class="hero-dot" style="background:var(--primary);"></span>
-              <span class="hero-lbl">Görevler</span>
+              <span class="hero-lbl" data-i18n="tasks">Görevler</span>
               <strong id="heroTasks">0/0</strong>
             </div>
             <div class="hero-row">
               <span class="hero-dot" style="background:var(--green);"></span>
-              <span class="hero-lbl">Su</span>
+              <span class="hero-lbl" data-i18n="water">Su</span>
               <strong id="heroWater">0/10</strong>
             </div>
             <div class="hero-row">
               <span class="hero-dot" style="background:var(--amber);"></span>
-              <span class="hero-lbl">Kalori</span>
+              <span class="hero-lbl" data-i18n="calories">Kalori</span>
               <strong id="heroCal">0 kcal</strong>
             </div>
           </div>
         </div>
 
         <div class="bento-grid">
-          <div class="bento-card">
+          <div class="bento-card anim-item">
             <div class="bento-top">
-              <span class="bento-title" style="color:var(--green);">Su Takibi</span>
+              <span class="bento-title" style="color:var(--green);" data-i18n="waterTracking">Su Takibi</span>
               <span class="bento-goal" id="waterGoalBadge">/ 10</span>
             </div>
             <div class="bento-val" id="waterVal">0</div>
@@ -134,35 +134,35 @@
             </div>
             <div class="bento-water-actions">
               <button type="button" class="bento-pill-btn" aria-label="Azalt" data-click="removeWater">−</button>
-              <button type="button" class="bento-pill-btn primary" data-click="addWater">+1 Bardak</button>
+              <button type="button" class="bento-pill-btn primary" data-click="addWater" data-i18n="addGlass">+1 Bardak</button>
             </div>
           </div>
 
-          <button type="button" class="bento-card clickable" data-click="jumpTab" data-tab="fitness">
+          <button type="button" class="bento-card clickable anim-item" data-click="jumpTab" data-tab="fitness">
             <div class="bento-top">
-              <span class="bento-title" style="color:var(--primary);">Beslenme</span>
+              <span class="bento-title" style="color:var(--primary);" data-i18n="nutrition">Beslenme</span>
               <span class="bento-chev">›</span>
             </div>
             <div class="bento-val" id="cockpitCal">2200</div>
-            <div class="bento-sub" id="cockpitCalSub">kalan kcal</div>
+            <div class="bento-sub" id="cockpitCalSub" data-i18n="remKcal">kalan kcal</div>
             <div class="progress-wrap" style="margin-top:8px;">
               <div id="cockpitCalBar" class="progress-fill" style="width:0%; background:var(--primary);"></div>
             </div>
             <div class="bento-foot" id="cockpitProt">0 / 130g protein</div>
           </button>
 
-          <button type="button" class="bento-card clickable" data-click="jumpTab" data-tab="budget">
+          <button type="button" class="bento-card clickable anim-item" data-click="jumpTab" data-tab="budget">
             <div class="bento-top">
-              <span class="bento-title" style="color:var(--amber);">Kalan Bütçe</span>
+              <span class="bento-title" style="color:var(--amber);" data-i18n="remBudget">Kalan Bütçe</span>
               <span class="bento-chev">›</span>
             </div>
             <div class="bento-val" id="cockpitBudget">0 €</div>
             <div class="bento-foot" id="cockpitSpent">0 harcandı</div>
           </button>
 
-          <button type="button" class="bento-card clickable" data-click="jumpTab" data-tab="growth">
+          <button type="button" class="bento-card clickable anim-item" data-click="jumpTab" data-tab="growth">
             <div class="bento-top">
-              <span class="bento-title" style="color:var(--coral);">Odaklanma</span>
+              <span class="bento-title" style="color:var(--coral);" data-i18n="focus">Odaklanma</span>
               <span class="bento-chev">›</span>
             </div>
             <div class="bento-val" id="cockpitFocus">0 dk</div>
@@ -170,30 +170,30 @@
           </button>
         </div>
 
-        <div class="card">
+        <div class="card anim-item">
           <div class="card-header">
-            <div class="card-title">Görevler &amp; Rutinler</div>
-            <button type="button" class="inline-edit-btn" id="carryOverBtn" data-click="carryOverTasks" hidden>Yarına Taşı</button>
+            <div class="card-title" data-i18n="tasksRoutines">Görevler &amp; Rutinler</div>
+            <button type="button" class="inline-edit-btn" id="carryOverBtn" data-click="carryOverTasks" data-i18n="carryOver" hidden>Yarına Taşı</button>
           </div>
           <div id="taskList"></div>
 
           <div class="input-col task-composer">
-            <input type="text" id="newTaskInput" placeholder="Görev veya rutin ekle (Örn: Yastık kılıfı)" data-keydown="addTask">
+            <input type="text" id="newTaskInput" data-i18n-ph="taskPlaceholder" placeholder="Görev veya rutin ekle (Örn: Yastık kılıfı)" data-keydown="addTask">
             <div class="task-controls-row">
               <select id="taskRepeatType" data-change="changeRepeatType" aria-label="Tekrar sıklığı">
-                <option value="once">Tek gün</option>
-                <option value="daily">Her gün</option>
-                <option value="interval">X günde</option>
-                <option value="weekly">Haftalık</option>
+                <option value="once" data-i18n="repeatOnce">Tek gün</option>
+                <option value="daily" data-i18n="repeatDaily">Her gün</option>
+                <option value="interval" data-i18n="repeatInterval">X günde</option>
+                <option value="weekly" data-i18n="repeatWeekly">Haftalık</option>
               </select>
               <input type="time" id="newTaskTime" aria-label="Saat">
-              <button type="button" class="btn btn-primary" data-click="addTask">Ekle</button>
+              <button type="button" class="btn btn-primary" data-click="addTask" data-i18n="add">Ekle</button>
             </div>
 
             <div id="repeatIntervalRow" class="repeat-subrow" hidden>
-              <span>Her</span>
+              <span data-i18n="every">Her</span>
               <input type="number" id="repeatIntervalDays" min="2" max="90" value="4" style="max-width:68px; text-align:center;">
-              <span>günde bir tekrarla</span>
+              <span data-i18n="daysRepeat">günde bir tekrarla</span>
             </div>
 
             <div id="repeatWeekdaysRow" class="weekday-picker" hidden>
@@ -211,72 +211,72 @@
 
       <!-- 2. SPOR & BESLENME -->
       <section id="fitness" class="screen">
-        <div class="sub-header-row">
+        <div class="sub-header-row anim-item">
           <div class="seg-control" style="flex:1;">
-            <button type="button" class="seg-btn active" id="fitSubNutrition" data-click="setFitnessSub" data-sub="nutrition">Beslenme</button>
-            <button type="button" class="seg-btn" id="fitSubWorkout" data-click="setFitnessSub" data-sub="workout">Antrenman</button>
+            <button type="button" class="seg-btn active" id="fitSubNutrition" data-click="setFitnessSub" data-sub="nutrition" data-i18n="nutrition">Beslenme</button>
+            <button type="button" class="seg-btn" id="fitSubWorkout" data-click="setFitnessSub" data-sub="workout" data-i18n="workout">Antrenman</button>
           </div>
-          <button type="button" class="inline-edit-btn" style="color:var(--green);" data-click="openProfile">Profil</button>
+          <button type="button" class="inline-edit-btn" style="color:var(--green);" data-click="openProfile" data-i18n="profile">Profil</button>
         </div>
 
         <div id="fitnessNutritionPanel">
-          <div class="card">
-            <div class="card-title" style="margin-bottom:8px;">AI ile Yemek Hesapla</div>
-            <p class="card-desc">Fotoğraf çek veya ne yediğini yaz; kalori ve proteini tahmin etsin.</p>
+          <div class="card anim-item">
+            <div class="card-title" style="margin-bottom:8px;" data-i18n="aiMealTitle">AI ile Yemek Hesapla</div>
+            <p class="card-desc" data-i18n="aiMealDesc">Fotoğraf çek veya ne yediğini yaz; kalori ve proteini tahmin etsin.</p>
             <div style="display:flex; gap:8px; margin-bottom:8px;">
               <label class="btn btn-ai" style="flex:1; cursor:pointer;">
-                Fotoğraf Çek / Seç
+                <span data-i18n="takePhoto">Fotoğraf Çek / Seç</span>
                 <input type="file" id="mealPhotoInput" accept="image/jpeg,image/png,image/webp" style="display:none;" data-change="handleMealPhoto">
               </label>
-              <button type="button" class="btn btn-ghost" id="clearPhotoBtn" style="display:none;" data-click="clearMealPhoto">Kaldır</button>
+              <button type="button" class="btn btn-ghost" id="clearPhotoBtn" style="display:none;" data-click="clearMealPhoto" data-i18n="remove">Kaldır</button>
             </div>
             <img id="mealPreview" class="meal-preview" alt="Yemek önizleme">
             <div class="input-row">
-              <input type="text" id="mealTextInput" placeholder="Örn: 3 yumurta, 1 kase yoğurt" data-keydown="analyzeMeal">
-              <button type="button" class="btn btn-primary" id="analyzeMealBtn" data-click="analyzeMeal">Hesapla</button>
+              <input type="text" id="mealTextInput" data-i18n-ph="mealTextPh" placeholder="Örn: 3 yumurta, 1 kase yoğurt" data-keydown="analyzeMeal">
+              <button type="button" class="btn btn-primary" id="analyzeMealBtn" data-click="analyzeMeal" data-i18n="calculate">Hesapla</button>
             </div>
             <div id="aiMealResult" class="ai-meal-result"></div>
           </div>
 
-          <div class="card">
+          <div class="card anim-item">
             <div class="card-header">
-              <div class="card-title">Günlük Makro</div>
+              <div class="card-title" data-i18n="dailyMacro">Günlük Makro</div>
               <span class="muted-meta" id="macroGoalLabel">2200 kcal / 130g</span>
             </div>
             <div class="stat-grid">
               <div class="stat-box">
-                <div class="stat-label">Kalori</div>
+                <div class="stat-label" data-i18n="calories">Kalori</div>
                 <div class="stat-val" style="color:var(--amber);"><span id="calVal">0</span> <span class="stat-unit">kcal</span></div>
                 <div class="progress-wrap"><div id="calBar" class="progress-fill" style="width:0%; background:var(--amber);"></div></div>
               </div>
               <div class="stat-box">
-                <div class="stat-label">Protein</div>
+                <div class="stat-label" data-i18n="protein">Protein</div>
                 <div class="stat-val" style="color:var(--green);"><span id="protVal">0</span> <span class="stat-unit">g</span></div>
                 <div class="progress-wrap"><div id="protBar" class="progress-fill" style="width:0%; background:var(--green);"></div></div>
               </div>
             </div>
             <div id="mealList" style="margin-bottom:10px;"></div>
             <div class="input-col">
-              <input type="text" id="manualMealName" placeholder="Öğün adı (Örn: Tavuklu pilav)" data-keydown="addMacro">
+              <input type="text" id="manualMealName" data-i18n-ph="manualMealPh" placeholder="Öğün adı (Örn: Tavuklu pilav)" data-keydown="addMacro">
               <div class="input-row" style="margin-top:0;">
-                <input type="number" id="calInput" placeholder="Kalori (kcal)" data-keydown="addMacro">
-                <input type="number" id="protInput" placeholder="Protein (g)" data-keydown="addMacro">
-                <button type="button" class="btn btn-green" data-click="addMacro">Ekle</button>
+                <input type="number" id="calInput" data-i18n-ph="calPh" placeholder="Kalori (kcal)" data-keydown="addMacro">
+                <input type="number" id="protInput" data-i18n-ph="protPh" placeholder="Protein (g)" data-keydown="addMacro">
+                <button type="button" class="btn btn-green" data-click="addMacro" data-i18n="add">Ekle</button>
               </div>
             </div>
           </div>
 
-          <div class="card" id="favMealsCard" hidden>
-            <div class="card-title" style="margin-bottom:8px;">Sık Yediklerim</div>
+          <div class="card anim-item" id="favMealsCard" hidden>
+            <div class="card-title" style="margin-bottom:8px;" data-i18n="favMeals">Sık Yediklerim</div>
             <div id="favMealList" class="fav-chips"></div>
           </div>
         </div>
 
         <div id="fitnessWorkoutPanel" hidden>
-          <div class="card">
+          <div class="card anim-item">
             <div class="card-header">
-              <div class="card-title">Haftalık Program</div>
-              <button type="button" class="inline-edit-btn" style="color:var(--green);" data-click="openPresetModal">Şablon</button>
+              <div class="card-title" data-i18n="weeklyProgram">Haftalık Program</div>
+              <button type="button" class="inline-edit-btn" style="color:var(--green);" data-click="openPresetModal" data-i18n="preset">Şablon</button>
             </div>
             <div class="weekday-picker" id="workoutDayTabs" style="margin-bottom:12px;">
               <button type="button" class="day-chip" data-click="selectWorkoutDay" data-day="1">Pt</button>
@@ -287,46 +287,46 @@
               <button type="button" class="day-chip" data-click="selectWorkoutDay" data-day="6">Ct</button>
               <button type="button" class="day-chip" data-click="selectWorkoutDay" data-day="0">Pz</button>
             </div>
-            <input type="text" id="workoutDayTitle" placeholder="Günün başlığı (Örn: Üst Vücut)" data-change="saveWorkoutDayTitle">
+            <input type="text" id="workoutDayTitle" data-i18n-ph="workoutDayTitlePh" placeholder="Günün başlığı (Örn: Üst Vücut)" data-change="saveWorkoutDayTitle">
             <div id="workoutExerciseList" style="margin-top:8px;"></div>
             <div class="input-row">
-              <input type="text" id="newExerciseInput" placeholder="Hareket ekle (Örn: Şınav 4x15)" data-keydown="addWorkoutExercise">
-              <button type="button" class="btn btn-ghost" data-click="addWorkoutExercise">Ekle</button>
+              <input type="text" id="newExerciseInput" data-i18n-ph="newExPh" placeholder="Hareket ekle (Örn: Şınav 4x15)" data-keydown="addWorkoutExercise">
+              <button type="button" class="btn btn-ghost" data-click="addWorkoutExercise" data-i18n="add">Ekle</button>
             </div>
-            <button type="button" class="btn btn-green" style="width:100%; margin-top:12px;" data-click="completeDayWorkout">Bugünkü Antrenmanı Kaydet</button>
+            <button type="button" class="btn btn-green" style="width:100%; margin-top:12px;" data-click="completeDayWorkout" data-i18n="completeWorkout">Bugünkü Antrenmanı Kaydet</button>
           </div>
 
-          <div class="card">
+          <div class="card anim-item">
             <div class="card-header" style="margin-bottom:8px;">
-              <div class="card-title">Set Arası Dinlenme</div>
+              <div class="card-title" data-i18n="restTimer">Set Arası Dinlenme</div>
               <strong id="restTimerDisplay" style="font-size:18px; color:var(--primary); font-variant-numeric:tabular-nums;">01:00</strong>
             </div>
             <div style="display:flex; gap:6px;">
               <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" data-click="startRestTimer" data-sec="60">60 sn</button>
               <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" data-click="startRestTimer" data-sec="90">90 sn</button>
               <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" data-click="startRestTimer" data-sec="120">120 sn</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-click="stopRestTimer">Durdur</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-click="stopRestTimer" data-i18n="stop">Durdur</button>
             </div>
           </div>
 
-          <div class="card">
+          <div class="card anim-item">
             <div class="card-header" style="margin-bottom:8px;">
-              <div class="card-title">Kilo Takibi</div>
+              <div class="card-title" data-i18n="weightTrack">Kilo Takibi</div>
               <strong id="weightDisplay" style="font-size:18px;">-- kg</strong>
             </div>
             <div id="weightChart" class="weight-bars"></div>
             <div class="input-row">
-              <input type="number" step="0.1" id="weightInput" placeholder="Güncel kilo (Örn: 73.5)" data-keydown="saveWeight">
-              <button type="button" class="btn btn-primary" data-click="saveWeight">Kaydet</button>
+              <input type="number" step="0.1" id="weightInput" data-i18n-ph="weightPh" placeholder="Güncel kilo (Örn: 73.5)" data-keydown="saveWeight">
+              <button type="button" class="btn btn-primary" data-click="saveWeight" data-i18n="save">Kaydet</button>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-title" style="margin-bottom:8px;">Antrenman Geçmişi</div>
+          <div class="card anim-item">
+            <div class="card-title" style="margin-bottom:8px;" data-i18n="workoutHistory">Antrenman Geçmişi</div>
             <div id="workoutList"></div>
             <div class="input-row">
-              <input type="text" id="workoutInput" placeholder="Hızlı kayıt (Örn: 30 dk yürüyüş)" data-keydown="addWorkout">
-              <button type="button" class="btn btn-green" data-click="addWorkout">Ekle</button>
+              <input type="text" id="workoutInput" data-i18n-ph="quickWorkoutPh" placeholder="Hızlı kayıt (Örn: 30 dk yürüyüş)" data-keydown="addWorkout">
+              <button type="button" class="btn btn-green" data-click="addWorkout" data-i18n="add">Ekle</button>
             </div>
           </div>
         </div>
@@ -334,43 +334,56 @@
 
       <!-- 3. GELİŞİM & PROJELER -->
       <section id="growth" class="screen">
-        <div class="card">
+        <div class="card anim-item">
           <div class="card-header" style="margin-bottom:8px;">
-            <div class="card-title">Odak Sayacı · <span id="totalFocusBadge" style="color:var(--coral);">0 dk</span></div>
+            <div class="card-title"><span data-i18n="focusTimer">Odak Sayacı</span> · <span id="totalFocusBadge" style="color:var(--coral);">0 dk</span></div>
             <div class="seg-control seg-compact">
               <button type="button" class="seg-btn active" id="timerModePomo" data-click="setTimerMode" data-mode="pomo">25 dk</button>
-              <button type="button" class="seg-btn" id="timerModeFree" data-click="setTimerMode" data-mode="free">Serbest</button>
+              <button type="button" class="seg-btn" id="timerModeFree" data-click="setTimerMode" data-mode="free" data-i18n="freeMode">Serbest</button>
             </div>
           </div>
           <div class="timer-project-row">
-            <span style="font-size:12px; color:var(--muted);">Proje:</span>
+            <span style="font-size:12px; color:var(--muted);" data-i18n="projectLbl">Proje:</span>
             <strong id="timerProjectLabel" style="font-size:13px; color:var(--text);">Genel Odak</strong>
           </div>
           <div class="timer-display" id="timerDisplay">25:00</div>
+
+          <!-- Ayarlanabilir Süre Seçici -->
+          <div class="timer-preset-row" id="timerPresetRow">
+            <button type="button" class="timer-chip" data-click="setFocusDuration" data-min="15">15</button>
+            <button type="button" class="timer-chip active" data-click="setFocusDuration" data-min="25">25</button>
+            <button type="button" class="timer-chip" data-click="setFocusDuration" data-min="45">45</button>
+            <button type="button" class="timer-chip" data-click="setFocusDuration" data-min="60">60</button>
+            <div class="timer-custom-wrap">
+              <input type="number" id="customTimerMin" min="1" max="180" value="25" aria-label="Dakika" data-change="setCustomTimerMin" data-keydown="setCustomTimerMin">
+              <span id="customTimerUnit">dk</span>
+            </div>
+          </div>
+
           <div class="timer-actions">
-            <button type="button" class="btn btn-coral timer-main-btn" id="timerStartBtn" data-click="toggleFocusTimer">Başlat</button>
-            <button type="button" class="btn btn-ghost timer-slide-btn" id="timerFinishBtn" data-click="finishFocusTimer">Kaydet</button>
-            <button type="button" class="btn btn-ghost timer-reset-btn" id="timerResetBtn" data-click="resetFocusTimer">Sıfırla</button>
+            <button type="button" class="btn btn-coral timer-main-btn" id="timerStartBtn" data-click="toggleFocusTimer" data-i18n="start">Başlat</button>
+            <button type="button" class="btn btn-ghost timer-slide-btn" id="timerFinishBtn" data-click="finishFocusTimer" data-i18n="save">Kaydet</button>
+            <button type="button" class="btn btn-ghost timer-reset-btn" id="timerResetBtn" data-click="resetFocusTimer" data-i18n="reset">Sıfırla</button>
           </div>
         </div>
 
         <div id="projectList"></div>
 
-        <div class="card">
-          <div class="card-title" style="margin-bottom:8px;">Yeni Proje / Hedef</div>
+        <div class="card anim-item">
+          <div class="card-title" style="margin-bottom:8px;" data-i18n="newProject">Yeni Proje / Hedef</div>
           <div class="input-row" style="margin-top:0;">
-            <input type="text" id="projectInput" placeholder="Örn: İngilizce C1, Portfolyo" data-keydown="addProject">
-            <button type="button" class="btn btn-coral" data-click="addProject">Ekle</button>
+            <input type="text" id="projectInput" data-i18n-ph="projectPh" placeholder="Örn: İngilizce C1, Portfolyo" data-keydown="addProject">
+            <button type="button" class="btn btn-coral" data-click="addProject" data-i18n="add">Ekle</button>
           </div>
         </div>
       </section>
 
       <!-- 4. SADE BÜTÇE & SABİT GİDERLER -->
       <section id="budget" class="screen">
-        <div class="card">
+        <div class="card anim-item">
           <div class="card-header" style="margin-bottom:4px;">
-            <div class="card-title">Kalan Bütçe · <span id="budgetMonthLabel">Aralık</span></div>
-            <button type="button" class="inline-edit-btn" data-click="openIncomeModal">Aylık Gelir</button>
+            <div class="card-title"><span data-i18n="remBudget">Kalan Bütçe</span> · <span id="budgetMonthLabel">Aralık</span></div>
+            <button type="button" class="inline-edit-btn" data-click="openIncomeModal" data-i18n="monthlyIncome">Aylık Gelir</button>
           </div>
           <div class="budget-hero-val" id="remainingBudget">0 €</div>
           <div class="progress-wrap" style="margin-top:10px;">
@@ -378,58 +391,55 @@
           </div>
           <div class="budget-mini-grid">
             <button type="button" class="budget-mini-box clickable" data-click="openIncomeModal">
-              <span class="budget-mini-label">Gelir</span>
+              <span class="budget-mini-label" data-i18n="income">Gelir</span>
               <strong id="monthlyIncomeVal" class="budget-mini-val">0 €</strong>
             </button>
             <div class="budget-mini-box">
-              <span class="budget-mini-label">Gider</span>
+              <span class="budget-mini-label" data-i18n="expense">Gider</span>
               <strong id="monthSpentVal" class="budget-mini-val" style="color:var(--red);">0 €</strong>
             </div>
             <div class="budget-mini-box">
-              <span class="budget-mini-label">Birikim</span>
+              <span class="budget-mini-label" data-i18n="savings">Birikim</span>
               <strong id="totalSaved" class="budget-mini-val" style="color:var(--amber);">0 €</strong>
             </div>
           </div>
-          <button type="button" class="btn btn-amber budget-cta-btn" data-click="openTxModal">+ İşlem Ekle (Harcama / Gelir)</button>
+          <button type="button" class="btn btn-amber budget-cta-btn" data-click="openTxModal" data-i18n="addTxCta">+ İşlem Ekle (Harcama / Gelir)</button>
         </div>
 
-        <!-- Bütçe Alt Sekmeleri -->
-        <div class="seg-control" style="margin-bottom:12px;">
-          <button type="button" class="seg-btn active" id="budgetSubTx" data-click="setBudgetSub" data-sub="tx">Hareketler</button>
-          <button type="button" class="seg-btn" id="budgetSubPlan" data-click="setBudgetSub" data-sub="plan">Hedefler &amp; Sabitler</button>
+        <div class="seg-control anim-item" style="margin-bottom:12px;">
+          <button type="button" class="seg-btn active" id="budgetSubTx" data-click="setBudgetSub" data-sub="tx" data-i18n="subTx">Hareketler</button>
+          <button type="button" class="seg-btn" id="budgetSubPlan" data-click="setBudgetSub" data-sub="plan" data-i18n="subPlan">Hedefler &amp; Sabitler</button>
         </div>
 
-        <!-- 4A. HAREKETLER PANELİ -->
         <div id="budgetTxPanel">
-          <div class="card" id="categoryCard" hidden>
-            <div class="card-title" style="margin-bottom:10px;">Aylık Harcama Dağılımı</div>
+          <div class="card anim-item" id="categoryCard" hidden>
+            <div class="card-title" style="margin-bottom:10px;" data-i18n="spendDist">Aylık Harcama Dağılımı</div>
             <div id="categoryBreakdown"></div>
           </div>
 
-          <div class="card">
+          <div class="card anim-item">
             <div class="card-header">
-              <div class="card-title">Son Hareketler</div>
+              <div class="card-title" data-i18n="recentTx">Son Hareketler</div>
               <span class="muted-meta" id="txCountLabel">0 işlem</span>
             </div>
             <div id="txList"></div>
           </div>
         </div>
 
-        <!-- 4B. HEDEFLER & SABİT GİDERLER PANELİ -->
         <div id="budgetPlanPanel" hidden>
-          <div class="card">
+          <div class="card anim-item">
             <div class="card-header">
-              <div class="card-title">Sabit Aylık Giderler · <span id="fixedTotalLabel" style="color:var(--red);">0 €</span></div>
-              <button type="button" class="inline-edit-btn" data-click="openFixedModal">+ Sabit</button>
+              <div class="card-title"><span data-i18n="fixedExpenses">Sabit Aylık Giderler</span> · <span id="fixedTotalLabel" style="color:var(--red);">0 €</span></div>
+              <button type="button" class="inline-edit-btn" data-click="openFixedModal" data-i18n="addFixedBtn">+ Sabit</button>
             </div>
-            <p class="card-desc">Kira, fatura, internet veya aboneliklerini bir kez ekle; her ay bütçenden otomatik düşsün.</p>
+            <p class="card-desc" data-i18n="fixedDesc">Kira, fatura, internet veya aboneliklerini bir kez ekle; her ay bütçenden otomatik düşsün.</p>
             <div id="fixedList"></div>
           </div>
 
-          <div class="card">
+          <div class="card anim-item">
             <div class="card-header">
-              <div class="card-title">Birikim Hedefleri</div>
-              <button type="button" class="inline-edit-btn" data-click="openGoalAddModal">+ Hedef</button>
+              <div class="card-title" data-i18n="savingsGoals">Birikim Hedefleri</div>
+              <button type="button" class="inline-edit-btn" data-click="openGoalAddModal" data-i18n="addGoalBtn">+ Hedef</button>
             </div>
             <div id="goalList"></div>
           </div>
@@ -443,10 +453,10 @@
             <label class="ai-privacy-pill" id="shareDayPill">
               <input type="checkbox" id="shareDay" data-change="toggleShareDay">
               <span class="ai-pill-dot"></span>
-              <span>Günlük verilerimi paylaş</span>
+              <span data-i18n="shareData">Günlük verilerimi paylaş</span>
             </label>
             <button type="button" class="ai-new-btn" data-click="clearChat" title="Yeni Sohbet">
-              <span>Yeni</span>
+              <span data-i18n="newChat">Yeni</span>
             </button>
           </div>
 
@@ -456,18 +466,18 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path></svg>
               </div>
               <h2 class="ai-welcome-title">KFlow AI</h2>
-              <p class="ai-welcome-sub">Spor, beslenme, rutinler veya haftalık planın hakkında dilediğini sor.</p>
+              <p class="ai-welcome-sub" data-i18n="aiWelcomeSub">Spor, beslenme, rutinler veya haftalık planın hakkında dilediğini sor.</p>
               <div class="ai-suggestions">
-                <button type="button" class="ai-suggestion-btn" data-click="askDay">Bugün nasılım? Verilerimi yorumla</button>
-                <button type="button" class="ai-suggestion-btn" data-click="askMeal">Yüksek proteinli pratik öğün öner</button>
-                <button type="button" class="ai-suggestion-btn" data-click="askFocus">Bu hafta için net bir odak planı yap</button>
+                <button type="button" class="ai-suggestion-btn" data-click="askDay" data-i18n="askDayBtn">Bugün nasılım? Verilerimi yorumla</button>
+                <button type="button" class="ai-suggestion-btn" data-click="askMeal" data-i18n="askMealBtn">Yüksek proteinli pratik öğün öner</button>
+                <button type="button" class="ai-suggestion-btn" data-click="askFocus" data-i18n="askFocusBtn">Bu hafta için net bir odak planı yap</button>
               </div>
             </div>
           </div>
 
           <div class="ai-composer">
             <div class="ai-input-shell">
-              <input type="text" id="aiInput" placeholder="KFlow AI'ye yaz..." maxlength="2000" data-keydown="sendToAI">
+              <input type="text" id="aiInput" data-i18n-ph="aiPlaceholder" placeholder="KFlow AI'ye yaz..." maxlength="2000" data-keydown="sendToAI">
               <button type="button" class="ai-send-btn" id="aiSendBtn" aria-label="Gönder" data-click="sendToAI">
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg>
               </button>
@@ -480,19 +490,19 @@
     <!-- YÜZEN KAPSÜL ALT MENÜ -->
     <nav class="bottom-nav">
       <button type="button" class="nav-btn active" data-tab="today" data-color="blue" data-click="showToday">
-        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span>Özet</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span data-i18n="nav.today">Özet</span>
       </button>
       <button type="button" class="nav-btn" data-tab="fitness" data-color="green" data-click="showFitness">
-        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"></path><path d="m2.5 21.5 1.4-1.4"></path><path d="m20.1 3.9 1.4-1.4"></path><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"></path><path d="m9.6 14.4 4.8-4.8"></path></svg><span>Spor</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"></path><path d="m2.5 21.5 1.4-1.4"></path><path d="m20.1 3.9 1.4-1.4"></path><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"></path><path d="m9.6 14.4 4.8-4.8"></path></svg><span data-i18n="nav.fitness">Spor</span>
       </button>
       <button type="button" class="nav-btn" data-tab="growth" data-color="coral" data-click="showGrowth">
-        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg><span>Gelişim</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg><span data-i18n="nav.growth">Gelişim</span>
       </button>
       <button type="button" class="nav-btn" data-tab="budget" data-color="amber" data-click="showBudget">
-        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg><span>Bütçe</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg><span data-i18n="nav.budget">Bütçe</span>
       </button>
       <button type="button" class="nav-btn" data-tab="ai" data-color="ai" data-click="showAI">
-        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path></svg><span>AI</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path></svg><span data-i18n="nav.ai">AI</span>
       </button>
     </nav>
   </div>
@@ -509,13 +519,13 @@
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
         </button>
       </div>
-      <div class="cal-weekdays">
+      <div class="cal-weekdays" id="calWeekdays">
         <span>Pt</span><span>Sa</span><span>Ça</span><span>Pe</span><span>Cu</span><span>Ct</span><span>Pz</span>
       </div>
       <div class="cal-grid" id="calGrid"></div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:11px; color:var(--muted);">
-        <span>● %100 &nbsp; ● %50+ &nbsp; ● Planlı</span>
-        <button type="button" class="btn btn-ghost btn-sm" data-click="calendarToday">Bugüne Git</button>
+        <span data-i18n="calLegend">● %100 &nbsp; ● %50+ &nbsp; ● Planlı</span>
+        <button type="button" class="btn btn-ghost btn-sm" data-click="calendarToday" data-i18n="calGoToday">Bugüne Git</button>
       </div>
     </div>
   </div>
@@ -524,29 +534,38 @@
   <div class="modal-backdrop" id="settingsModal" data-click="settingsBackdrop">
     <div class="modal">
       <div class="card-header">
-        <strong style="font-size:16px;">Ayarlar &amp; Hedefler</strong>
+        <strong style="font-size:16px;" data-i18n="settingsTitle">Ayarlar &amp; Hedefler</strong>
         <button type="button" class="mini-icon-btn" data-click="closeSettings">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
         </button>
       </div>
       <div class="input-col">
-        <button type="button" class="btn btn-ai" data-click="openProfileFromSettings">Kişisel Profil &amp; Akıllı Hedefler</button>
+        <button type="button" class="btn btn-ai" data-click="openProfileFromSettings" data-i18n="profileBtn">Kişisel Profil &amp; Akıllı Hedefler</button>
         <div>
-          <label class="field-label">Günlük Su Hedefi (Bardak)</label>
+          <label class="field-label" data-i18n="languageLbl">Dil / Language</label>
+          <select id="setLang">
+            <option value="tr">Türkçe</option>
+            <option value="en">English</option>
+            <option value="ru">Русский</option>
+            <option value="sr">Srpski (Latinica)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" data-i18n="waterGoalLbl">Günlük Su Hedefi (Bardak)</label>
           <input type="number" id="setWaterGoal" min="1" max="30">
         </div>
         <div style="display:flex; gap:8px;">
           <div style="flex:1;">
-            <label class="field-label">Kalori Hedefi</label>
+            <label class="field-label" data-i18n="calGoalLbl">Kalori Hedefi</label>
             <input type="number" id="setCalGoal">
           </div>
           <div style="flex:1;">
-            <label class="field-label">Protein (g)</label>
+            <label class="field-label" data-i18n="protGoalLbl">Protein (g)</label>
             <input type="number" id="setProtGoal">
           </div>
         </div>
         <div>
-          <label class="field-label">Para Birimi</label>
+          <label class="field-label" data-i18n="currencyLbl">Para Birimi</label>
           <select id="setCurrency">
             <option value="€">Euro (€)</option>
             <option value="RSD">Dinar (RSD)</option>
@@ -556,15 +575,15 @@
         </div>
         <label class="setting-check">
           <input type="checkbox" id="setSound">
-          <span>Ses efektleri</span>
+          <span data-i18n="soundLbl">Ses efektleri</span>
         </label>
-        <button type="button" class="btn btn-primary" data-click="saveSettings">Kaydet</button>
+        <button type="button" class="btn btn-primary" data-click="saveSettings" data-i18n="save">Kaydet</button>
         <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:6px;">
-          <label class="field-label">Veri Yedekleme</label>
+          <label class="field-label" data-i18n="backupLbl">Veri Yedekleme</label>
           <div style="display:flex; gap:8px;">
-            <button type="button" class="btn btn-ghost" style="flex:1;" data-click="exportBackup">Yedek İndir</button>
+            <button type="button" class="btn btn-ghost" style="flex:1;" data-click="exportBackup" data-i18n="exportBtn">Yedek İndir</button>
             <label class="btn btn-ghost" style="flex:1; cursor:pointer;">
-              Yedek Yükle
+              <span data-i18n="importBtn">Yedek Yükle</span>
               <input type="file" accept=".json" style="display:none;" data-change="importBackup">
             </label>
           </div>
@@ -577,7 +596,7 @@
   <div class="modal-backdrop" id="profileModal" data-click="profileBackdrop">
     <div class="modal">
       <div class="card-header">
-        <strong style="font-size:16px;">Kişisel Profil</strong>
+        <strong style="font-size:16px;" data-i18n="profileTitle">Kişisel Profil</strong>
         <button type="button" class="mini-icon-btn" data-click="closeProfile">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
         </button>
@@ -585,51 +604,51 @@
       <div class="input-col" style="margin-top:0;">
         <div style="display:flex; gap:8px;">
           <div style="flex:1;">
-            <label class="field-label">Yaş</label>
-            <input type="number" id="profAge" min="12" max="90" placeholder="Örn: 22" data-input="updateProfilePreview">
+            <label class="field-label" data-i18n="ageLbl">Yaş</label>
+            <input type="number" id="profAge" min="12" max="90" placeholder="22" data-input="updateProfilePreview">
           </div>
           <div style="flex:1;">
-            <label class="field-label">Cinsiyet</label>
+            <label class="field-label" data-i18n="genderLbl">Cinsiyet</label>
             <select id="profGender" data-change="updateProfilePreview">
-              <option value="male">Erkek</option>
-              <option value="female">Kadın</option>
+              <option value="male" data-i18n="male">Erkek</option>
+              <option value="female" data-i18n="female">Kadın</option>
             </select>
           </div>
         </div>
         <div style="display:flex; gap:8px;">
           <div style="flex:1;">
-            <label class="field-label">Boy (cm)</label>
-            <input type="number" id="profHeight" min="120" max="230" placeholder="Örn: 175" data-input="updateProfilePreview">
+            <label class="field-label" data-i18n="heightLbl">Boy (cm)</label>
+            <input type="number" id="profHeight" min="120" max="230" placeholder="175" data-input="updateProfilePreview">
           </div>
           <div style="flex:1;">
-            <label class="field-label">Kilo (kg)</label>
-            <input type="number" step="0.1" id="profWeight" min="35" max="220" placeholder="Örn: 73" data-input="updateProfilePreview">
+            <label class="field-label" data-i18n="weightLbl">Kilo (kg)</label>
+            <input type="number" step="0.1" id="profWeight" min="35" max="220" placeholder="73" data-input="updateProfilePreview">
           </div>
         </div>
         <div style="display:flex; gap:8px;">
           <div style="flex:1.25;">
-            <label class="field-label">Hedef</label>
+            <label class="field-label" data-i18n="goalLbl">Hedef</label>
             <select id="profGoal" data-change="updateProfilePreview">
-              <option value="recomp">Yağ Yakma + Kas</option>
-              <option value="cut">Kilo Verme</option>
-              <option value="bulk">Kas Kazanma</option>
-              <option value="maintain">Form Koruma</option>
+              <option value="recomp" data-i18n="goalRecomp">Yağ Yakma + Kas</option>
+              <option value="cut" data-i18n="goalCut">Kilo Verme</option>
+              <option value="bulk" data-i18n="goalBulk">Kas Kazanma</option>
+              <option value="maintain" data-i18n="goalMaintain">Form Koruma</option>
             </select>
           </div>
           <div style="flex:0.75;">
-            <label class="field-label">Spor / Hafta</label>
+            <label class="field-label" data-i18n="workoutsWkLbl">Spor / Hafta</label>
             <select id="profWorkouts" data-change="updateProfilePreview">
-              <option value="2">2 gün</option>
-              <option value="3">3 gün</option>
-              <option value="4" selected>4 gün</option>
-              <option value="5">5 gün</option>
-              <option value="6">6 gün</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4" selected>4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
             </select>
           </div>
         </div>
-        <div class="profile-preview-box" id="profPreview">Bilgilerini girince günlük hedeflerin burada hesaplanır.</div>
-        <button type="button" class="btn btn-primary" data-click="saveProfile">Hedefleri Kaydet</button>
-        <button type="button" class="btn btn-ai" data-click="saveProfileAndAskAI">Kaydet + AI Program Öner</button>
+        <div class="profile-preview-box" id="profPreview" data-i18n="profilePreviewEmpty">Bilgilerini girince günlük hedeflerin burada hesaplanır.</div>
+        <button type="button" class="btn btn-primary" data-click="saveProfile" data-i18n="saveProfileBtn">Hedefleri Kaydet</button>
+        <button type="button" class="btn btn-ai" data-click="saveProfileAndAskAI" data-i18n="saveProfileAiBtn">Kaydet + AI Program Öner</button>
       </div>
     </div>
   </div>
@@ -638,55 +657,55 @@
   <div class="modal-backdrop" id="presetModal" data-click="presetBackdrop">
     <div class="modal">
       <div class="card-header">
-        <strong style="font-size:15px;">Hazır Şablonlar</strong>
+        <strong style="font-size:15px;" data-i18n="presetsTitle">Hazır Şablonlar</strong>
         <button type="button" class="mini-icon-btn" data-click="closePreset">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
         </button>
       </div>
       <div class="input-col" style="margin-top:0;">
         <button type="button" class="preset-option-btn" data-click="applyWorkoutPreset" data-preset="upperlower4">
-          <strong>4 Gün · Üst / Alt Vücut</strong>
-          <span>Pt Üst · Sa Alt · Pe Üst · Cu Alt</span>
+          <strong data-i18n="presetUL">4 Gün · Üst / Alt Vücut</strong>
+          <span data-i18n="presetULSub">Pt Üst · Sa Alt · Pe Üst · Cu Alt</span>
         </button>
         <button type="button" class="preset-option-btn" data-click="applyWorkoutPreset" data-preset="fullbody3">
-          <strong>3 Gün · Full Body</strong>
-          <span>Pt, Ça ve Cu tüm vücut</span>
+          <strong data-i18n="presetFB">3 Gün · Full Body</strong>
+          <span data-i18n="presetFBSub">Pt, Ça ve Cu tüm vücut</span>
         </button>
         <button type="button" class="preset-option-btn" data-click="applyWorkoutPreset" data-preset="ppl5">
-          <strong>5 Gün · İtiş / Çekiş / Bacak</strong>
-          <span>Pt İtiş · Sa Çekiş · Ça Bacak · Cu Üst · Ct Alt</span>
+          <strong data-i18n="presetPPL">5 Gün · İtiş / Çekiş / Bacak</strong>
+          <span data-i18n="presetPPLSub">Pt İtiş · Sa Çekiş · Ça Bacak · Cu Üst · Ct Alt</span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- YENİ İŞLEM (HARCAMA / GELİR) MODALI -->
+  <!-- YENİ İŞLEM MODALI -->
   <div class="modal-backdrop" id="txModal" data-click="txBackdrop">
     <div class="modal">
       <div class="card-header">
-        <strong style="font-size:15px;">İşlem Ekle</strong>
+        <strong style="font-size:15px;" data-i18n="txModalTitle">İşlem Ekle</strong>
         <button type="button" class="mini-icon-btn" data-click="closeTxModal">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
         </button>
       </div>
       <div class="seg-control" style="margin-bottom:10px;">
-        <button type="button" class="seg-btn active" id="txModeOut" data-click="setTxMode" data-mode="out">− Harcama</button>
-        <button type="button" class="seg-btn" id="txModeIn" data-click="setTxMode" data-mode="in">+ Gelir</button>
+        <button type="button" class="seg-btn active" id="txModeOut" data-click="setTxMode" data-mode="out" data-i18n="txModeOut">− Harcama</button>
+        <button type="button" class="seg-btn" id="txModeIn" data-click="setTxMode" data-mode="in" data-i18n="txModeIn">+ Gelir</button>
       </div>
       <div class="input-col" style="margin-top:0;">
         <div>
-          <label class="field-label">Kategori</label>
+          <label class="field-label" data-i18n="catLbl">Kategori</label>
           <select id="txCategory" aria-label="Kategori"></select>
         </div>
         <div>
-          <label class="field-label">Tutar</label>
-          <input type="number" step="0.01" id="txAmount" placeholder="Örn: 25" data-keydown="addTx">
+          <label class="field-label" data-i18n="amountLbl">Tutar</label>
+          <input type="number" step="0.01" id="txAmount" placeholder="25" data-keydown="addTx">
         </div>
         <div>
-          <label class="field-label">Açıklama (isteğe bağlı)</label>
-          <input type="text" id="txTitle" placeholder="Örn: Market, Elektrik, Ayakkabı" data-keydown="addTx">
+          <label class="field-label" data-i18n="descOptLbl">Açıklama (isteğe bağlı)</label>
+          <input type="text" id="txTitle" data-i18n-ph="txDescPh" placeholder="Örn: Market, Elektrik, Ayakkabı" data-keydown="addTx">
         </div>
-        <button type="button" class="btn btn-amber" data-click="addTx">Kaydet</button>
+        <button type="button" class="btn btn-amber" data-click="addTx" data-i18n="save">Kaydet</button>
       </div>
     </div>
   </div>
@@ -695,25 +714,25 @@
   <div class="modal-backdrop" id="fixedModal" data-click="fixedBackdrop">
     <div class="modal">
       <div class="card-header">
-        <strong style="font-size:15px;">Sabit Aylık Gider</strong>
+        <strong style="font-size:15px;" data-i18n="fixedModalTitle">Sabit Aylık Gider</strong>
         <button type="button" class="mini-icon-btn" data-click="closeFixedModal">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
         </button>
       </div>
       <div class="input-col" style="margin-top:0;">
         <div>
-          <label class="field-label">Kategori</label>
+          <label class="field-label" data-i18n="catLbl">Kategori</label>
           <select id="fixedCategory" aria-label="Sabit gider kategorisi"></select>
         </div>
         <div>
-          <label class="field-label">Gider Adı</label>
-          <input type="text" id="fixedTitle" placeholder="Örn: Kira, İnternet, Spor Salonu" data-keydown="addFixedExpense">
+          <label class="field-label" data-i18n="fixedNameLbl">Gider Adı</label>
+          <input type="text" id="fixedTitle" data-i18n-ph="fixedNamePh" placeholder="Örn: Kira, İnternet, Spor Salonu" data-keydown="addFixedExpense">
         </div>
         <div>
-          <label class="field-label">Aylık Tutar</label>
-          <input type="number" step="0.01" id="fixedAmount" placeholder="Örn: 40" data-keydown="addFixedExpense">
+          <label class="field-label" data-i18n="fixedAmtLbl">Aylık Tutar</label>
+          <input type="number" step="0.01" id="fixedAmount" placeholder="40" data-keydown="addFixedExpense">
         </div>
-        <button type="button" class="btn btn-primary" data-click="addFixedExpense">Sabit Gider Ekle</button>
+        <button type="button" class="btn btn-primary" data-click="addFixedExpense" data-i18n="addFixedSubmit">Sabit Gider Ekle</button>
       </div>
     </div>
   </div>
@@ -722,21 +741,21 @@
   <div class="modal-backdrop" id="goalAddModal" data-click="goalAddBackdrop">
     <div class="modal">
       <div class="card-header">
-        <strong style="font-size:15px;">Yeni Birikim Hedefi</strong>
+        <strong style="font-size:15px;" data-i18n="goalAddTitle">Yeni Birikim Hedefi</strong>
         <button type="button" class="mini-icon-btn" data-click="closeGoalAddModal">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
         </button>
       </div>
       <div class="input-col" style="margin-top:0;">
         <div>
-          <label class="field-label">Hedef Adı</label>
-          <input type="text" id="goalName" placeholder="Örn: Yeni Laptop, Tatil" data-keydown="addGoal">
+          <label class="field-label" data-i18n="goalNameLbl">Hedef Adı</label>
+          <input type="text" id="goalName" data-i18n-ph="goalNamePh" placeholder="Örn: Yeni Laptop, Tatil" data-keydown="addGoal">
         </div>
         <div>
-          <label class="field-label">Hedef Tutar</label>
-          <input type="number" step="0.01" id="goalTarget" placeholder="Örn: 1200" data-keydown="addGoal">
+          <label class="field-label" data-i18n="goalTargetLbl">Hedef Tutar</label>
+          <input type="number" step="0.01" id="goalTarget" placeholder="1200" data-keydown="addGoal">
         </div>
-        <button type="button" class="btn btn-amber" data-click="addGoal">Hedefi Oluştur</button>
+        <button type="button" class="btn btn-amber" data-click="addGoal" data-i18n="createGoalBtn">Hedefi Oluştur</button>
       </div>
     </div>
   </div>
@@ -745,14 +764,14 @@
   <div class="modal-backdrop" id="incomeModal" data-click="incomeBackdrop">
     <div class="modal">
       <div class="card-header">
-        <strong style="font-size:15px;">Aylık Sabit Gelir</strong>
+        <strong style="font-size:15px;" data-i18n="incomeModalTitle">Aylık Sabit Gelir</strong>
         <button type="button" class="mini-icon-btn" data-click="closeIncome">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
         </button>
       </div>
       <div class="input-row">
-        <input type="number" step="0.01" id="monthlyIncomeInput" placeholder="Örn: 1500" data-keydown="saveMonthlyIncome">
-        <button type="button" class="btn btn-amber" data-click="saveMonthlyIncome">Kaydet</button>
+        <input type="number" step="0.01" id="monthlyIncomeInput" placeholder="1500" data-keydown="saveMonthlyIncome">
+        <button type="button" class="btn btn-amber" data-click="saveMonthlyIncome" data-i18n="save">Kaydet</button>
       </div>
     </div>
   </div>
@@ -761,28 +780,29 @@
   <div class="modal-backdrop" id="moneyModal" data-click="moneyBackdrop">
     <div class="modal">
       <div class="card-header">
-        <strong id="moneyModalTitle" style="font-size:15px;">Birikim İşlemi</strong>
+        <strong id="moneyModalTitle" style="font-size:15px;" data-i18n="moneyModalTitle">Birikim İşlemi</strong>
         <button type="button" class="mini-icon-btn" data-click="closeMoney">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
         </button>
       </div>
       <div class="seg-control" style="margin-bottom:10px;">
-        <button type="button" class="seg-btn active" id="goalModeAdd" data-click="setGoalMode" data-mode="add">+ Ekle</button>
-        <button type="button" class="seg-btn" id="goalModeSub" data-click="setGoalMode" data-mode="sub">− Çıkar</button>
+        <button type="button" class="seg-btn active" id="goalModeAdd" data-click="setGoalMode" data-mode="add" data-i18n="addMode">+ Ekle</button>
+        <button type="button" class="seg-btn" id="goalModeSub" data-click="setGoalMode" data-mode="sub" data-i18n="subMode">− Çıkar</button>
       </div>
       <div class="input-row">
-        <input type="number" step="0.01" min="0" id="moneyDeltaInput" placeholder="Örn: 50" data-keydown="confirmAddMoney">
-        <button type="button" class="btn btn-amber" data-click="confirmAddMoney">Onayla</button>
+        <input type="number" step="0.01" min="0" id="moneyDeltaInput" placeholder="50" data-keydown="confirmAddMoney">
+        <button type="button" class="btn btn-amber" data-click="confirmAddMoney" data-i18n="confirm">Onayla</button>
       </div>
       <label class="setting-check" style="margin-top:10px;">
         <input type="checkbox" id="moneyLinkCash" checked>
-        <span id="moneyLinkCashLabel">Kalan bütçeden düş</span>
+        <span id="moneyLinkCashLabel" data-i18n="linkCashAdd">Kalan bütçeden düş</span>
       </label>
     </div>
   </div>
 
-  <p id="saveWarning" role="alert" hidden>Tarayıcı kaydı yapılamadı. Kapatmadan önce Ayarlar’dan yedek indir.</p>
+  <p id="saveWarning" role="alert" data-i18n="saveWarning" hidden>Tarayıcı kaydı yapılamadı. Kapatmadan önce Ayarlar’dan yedek indir.</p>
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js?v=9"></script>
+  <script src="lang.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
