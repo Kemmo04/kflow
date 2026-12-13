@@ -1,196 +1,178 @@
-module.exports = async function handler(req, res) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  const modelsToTry = [...new Set([
-    process.env.GEMINI_MODEL,
-    'gemini-flash-lite-latest',
-    'gemini-2.5-flash-lite',
-    'gemini-flash-latest',
-    'gemini-3.8-flash'
-  ].filter(Boolean))];
+const LANG_NAMES = {
+  tr: 'Türkçe',
+  en: 'English',
+  ru: 'Русский',
+  sr: 'Srpski (latinica)'
+};
 
-  function extractText(json) {
-    const parts = json.candidates?.[0]?.content?.parts || [];
-    const visible = parts.filter((p) => !p.thought && typeof p.text === 'string');
-    return (visible.length ? visible : parts)
-      .map((p) => p.text || '')
-      .join('\n')
-      .trim();
-  }
+function sanitizeAction(raw) {
+  if (!raw || typeof raw !== 'object') return null;
 
-  async function callModel(model, payload, timeoutMs) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-    try {
-      const apiRes = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      });
-
-      const raw = await apiRes.text();
-      let json;
-      try {
-        json = JSON.parse(raw);
-      } catch {
-        return { ok: false, fallbackable: true, message: 'Geçersiz sunucu yanıtı' };
+  if (raw.type === 'workout_plan' && raw.plan && typeof raw.plan === 'object') {
+    const plan = {};
+    let hasAny = false;
+    for (const d of ['0', '1', '2', '3', '4', '5', '6']) {
+      const slot = raw.plan[d];
+      if (slot && typeof slot === 'object') {
+        const title = typeof slot.title === 'string' ? slot.title.trim().slice(0, 80) : '';
+        const exercises = Array.isArray(slot.exercises)
+          ? slot.exercises.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 120)).slice(0, 12)
+          : [];
+        if (title || exercises.length) hasAny = true;
+        plan[d] = { title, exercises };
+      } else {
+        plan[d] = { title: '', exercises: [] };
       }
-
-      if (!apiRes.ok || json.error) {
-        const msg = json.error?.message || `API hatası (${apiRes.status})`;
-        const fallbackable =
-          apiRes.status === 503 ||
-          apiRes.status === 429 ||
-          apiRes.status === 404 ||
-          /high demand|overloaded|unavailable|not found|no longer available/i.test(msg);
-        return { ok: false, fallbackable, message: msg };
-      }
-
-      const out = extractText(json);
-      if (!out) {
-        return { ok: false, fallbackable: true, message: 'Boş yanıt döndü' };
-      }
-      return { ok: true, text: out, model };
-    } catch (err) {
-      const isTimeout = err.name === 'AbortError';
-      return {
-        ok: false,
-        fallbackable: true,
-        message: isTimeout ? `${Math.round(timeoutMs / 1000)} sn zaman aşımı` : err.message
-      };
-    } finally {
-      clearTimeout(timer);
     }
+    return hasAny ? { type: 'workout_plan', plan } : null;
   }
 
-  async function askGemini(payload) {
-    const deadline = Date.now() + 20000;
-    const errors = [];
-
-    for (const model of modelsToTry) {
-      const remaining = deadline - Date.now();
-      if (remaining < 3000) break;
-
-      const timeoutMs = Math.min(8500, remaining);
-      const result = await callModel(model, payload, timeoutMs);
-      if (result.ok) return result;
-
-      errors.push(`${model}: ${result.message}`);
-      if (!result.fallbackable) break;
+  if (raw.type === 'routines' && Array.isArray(raw.routines)) {
+    const routines = [];
+    for (const item of raw.routines.slice(0, 10)) {
+      if (!item || typeof item !== 'object' || typeof item.text !== 'string' || !item.text.trim()) continue;
+      const repeat = ['daily', 'interval', 'weekly'].includes(item.repeat) ? item.repeat : 'daily';
+      const time = typeof item.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time) ? item.time : '';
+      const entry = { text: item.text.trim().slice(0, 100), time, repeat };
+      if (repeat === 'interval') {
+        entry.interval = Math.max(2, Math.min(90, Math.round(Number(item.interval) || 3)));
+      }
+      if (repeat === 'weekly') {
+        const days = Array.isArray(item.days)
+          ? [...new Set(item.days.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))]
+          : [];
+        if (days.length === 0) entry.repeat = 'daily';
+        else entry.days = days;
+      }
+      routines.push(entry);
     }
-
-    throw new Error(`AI yanıt veremedi (${errors.join(' | ')})`);
+    return routines.length ? { type: 'routines', routines } : null;
   }
 
-  if (req.method === 'GET') {
-    return res.status(200).json({
-      durum: 'KFlow AI sunucusu hazır',
-      apiAnahtariTanimliMi: Boolean(apiKey),
-      modeller: modelsToTry
-    });
-  }
+  return null;
+}
 
+export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Sadece POST isteği kabul edilir.' });
+    return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({
-      error: 'Vercel ayarlarında GEMINI_API_KEY tanımlı değil.'
-    });
+    return res.status(500).json({ error: 'GEMINI_API_KEY eksik.' });
   }
+
+  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const body = req.body || {};
+  const mode = body.mode === 'meal' ? 'meal' : 'chat';
+  const langCode = LANG_NAMES[body.lang] ? body.lang : 'tr';
+  const langName = LANG_NAMES[langCode];
 
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
-    const { mode } = body;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-    // 1) YEMEK KALORİ & PROTEİN ANALİZİ (FOTOĞRAF VEYA YAZI)
     if (mode === 'meal') {
-      const text = typeof body.text === 'string' ? body.text.slice(0, 600).trim() : '';
-      const imageBase64 = typeof body.imageBase64 === 'string' ? body.imageBase64 : null;
-
+      const text = typeof body.text === 'string' ? body.text.trim().slice(0, 500) : '';
+      const imageBase64 = typeof body.imageBase64 === 'string' ? body.imageBase64 : '';
       if (!text && !imageBase64) {
-        return res.status(400).json({ error: 'Fotoğraf veya yemek açıklaması gerekli.' });
+        return res.status(400).json({ error: 'Yemek bilgisi veya fotoğraf gerekli.' });
       }
 
       const parts = [
         {
-          text: `Sen bir beslenme asistanısın. Verilen yemek bilgisinden ve varsa fotoğraftan yalnızca gördüğün/yazılan yiyeceklerin gerçekçi toplam kalori ve proteinini tahmin et; olmayan malzeme ekleme.
-Yalnızca şu JSON formatında yanıt ver:
-{"name": "Kısa Türkçe yemek adı", "calories": 400, "protein": 25, "note": "En fazla 8 kelimelik kısa Türkçe yorum"}`
+          text: `Estimate total calories (kcal) and protein (grams) for this meal. Reply ONLY with valid JSON: {"name":"short meal name in ${langName}","calories":number,"protein":number,"note":"1 short sentence in ${langName}"}. User description: ${text || 'See photo'}`
         }
       ];
-
-      if (text) parts.push({ text: `Yemek açıklaması: ${text}` });
       if (imageBase64) {
-        parts.push({ inlineData: { mimeType: 'image/jpeg', data: imageBase64 } });
+        parts.push({ inline_data: { mime_type: 'image/jpeg', data: imageBase64 } });
       }
 
-      const result = await askGemini({
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.3,
-          maxOutputTokens: 350
-        }
+      const apiRes = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+        })
       });
 
-      const match = result.text.match(/\{[\s\S]*\}/);
-      if (!match) {
-        return res.status(500).json({ error: 'Yemek tahmini okunamadı, açıklamayı biraz daha net yazıp tekrar dene.' });
+      const data = await apiRes.json();
+      if (!apiRes.ok) {
+        return res.status(502).json({ error: data?.error?.message || 'AI yanıt veremedi.' });
       }
 
-      const parsed = JSON.parse(match[0]);
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleaned = rawText.replace(/^```json\s*|\s*```$/g, '').trim();
+      const parsed = JSON.parse(cleaned);
+
       return res.status(200).json({
-        name: String(parsed.name || 'Tahmini Öğün').slice(0, 80),
+        name: String(parsed.name || 'Meal').slice(0, 80),
         calories: Math.max(0, Math.round(Number(parsed.calories) || 0)),
         protein: Math.max(0, Math.round(Number(parsed.protein) || 0)),
-        note: String(parsed.note || '').slice(0, 140),
-        model: result.model
+        note: typeof parsed.note === 'string' ? parsed.note.slice(0, 180) : ''
       });
     }
 
-    // 2) KİŞİSEL KOÇ SOHBETİ (Geçmiş mesaj destekli)
-    if (mode === 'chat') {
-      const question = typeof body.question === 'string' ? body.question.slice(0, 2000).trim() : '';
-      if (!question) return res.status(400).json({ error: 'Soru boş olamaz.' });
+    const question = typeof body.question === 'string' ? body.question.trim().slice(0, 2000) : '';
+    if (!question) {
+      return res.status(400).json({ error: 'Soru boş olamaz.' });
+    }
 
-      const s = body.summary && typeof body.summary === 'object' ? body.summary : {};
-      const hasSharedData = Boolean(s.date);
+    const summary = body.summary && typeof body.summary === 'object' ? body.summary : {};
+    const summaryText = Object.keys(summary).length
+      ? `User daily stats: ${JSON.stringify(summary)}`
+      : 'User did not share daily stats.';
 
-      const dataBlock = hasSharedData
-        ? `Kullanıcının paylaştığı seçili gün verileri (${s.date}):
-- Su: ${s.water ?? 0}/${s.waterGoal ?? 10} bardak
-- Kalori: ${s.calories ?? 0}/${s.calGoal ?? 2200} kcal
-- Protein: ${s.protein ?? 0}/${s.protGoal ?? 130} g
-- Tamamlanan görev/rutin: ${s.completed ?? 0}/${s.totalTasks ?? '?'}`
-        : 'Kullanıcı bugün kişisel verilerini paylaşmadı; sadece sorusuna doğrudan cevap ver.';
+    const systemText = [
+      `You are KFlow AI, a practical, concise personal coach for fitness, nutrition, focus, habits, and budgeting.`,
+      `Always respond in ${langName}. Keep responses clear, structured, and actionable without unnecessary fluff.`,
+      summaryText,
+      `ACTION RULE: ONLY when the user explicitly asks for a weekly workout program/plan OR asks you to create/suggest daily or recurring routines, append ONE hidden block at the very end of your reply wrapped in <KFLOW_ACTION> and </KFLOW_ACTION> containing strict JSON.`,
+      `For a weekly workout plan (keys "0"=Sun,"1"=Mon,"2"=Tue,"3"=Wed,"4"=Thu,"5"=Fri,"6"=Sat):`,
+      `<KFLOW_ACTION>{"type":"workout_plan","plan":{"1":{"title":"Upper Body","exercises":["Push-ups 4x12","Pull-ups 4x8"]},"2":{"title":"Lower Body","exercises":["Squats 4x10"]},"3":{"title":"Rest","exercises":[]},"4":{"title":"Upper Body B","exercises":["Dips 3x12"]},"5":{"title":"Lower Body B","exercises":["Lunges 3x12"]},"6":{"title":"Walk","exercises":["30 min walk"]},"0":{"title":"Rest","exercises":[]}}}</KFLOW_ACTION>`,
+      `For recurring routines:`,
+      `<KFLOW_ACTION>{"type":"routines","routines":[{"text":"Morning stretch","time":"08:30","repeat":"daily"},{"text":"Change pillowcase","time":"","repeat":"interval","interval":4},{"text":"Face mask","time":"21:00","repeat":"weekly","days":[3,0]}]}</KFLOW_ACTION>`,
+      `Write all titles/exercises/routine texts inside <KFLOW_ACTION> in ${langName}. Never mention the tag name in your visible text.`
+    ].join('\n');
 
-      const systemText = `Sen KFlow uygulamasındaki samimi, net ve pratik kişisel koçsun. Türkçe konuş, gereksiz uzatmadan doğrudan işe yarayan cevaplar ver (genellikle 2-4 kısa cümle).
-${dataBlock}`;
+    const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
+    const contents = history
+      .filter(h => h && (h.role === 'user' || h.role === 'model') && typeof h.text === 'string')
+      .map(h => ({ role: h.role, parts: [{ text: h.text.slice(0, 1500) }] }));
 
-      const rawHistory = Array.isArray(body.history) ? body.history.slice(-6) : [];
-      const contents = [];
-      for (const item of rawHistory) {
-        if (!item || typeof item.text !== 'string' || !item.text.trim()) continue;
-        const role = item.role === 'model' ? 'model' : 'user';
-        contents.push({ role, parts: [{ text: item.text.slice(0, 1200) }] });
-      }
-      contents.push({ role: 'user', parts: [{ text: question }] });
+    contents.push({ role: 'user', parts: [{ text: question }] });
 
-      const result = await askGemini({
-        systemInstruction: { parts: [{ text: systemText }] },
+    const apiRes = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemText }] },
         contents,
-        generationConfig: { temperature: 0.5, maxOutputTokens: 700 }
-      });
+        generationConfig: { temperature: 0.65 }
+      })
+    });
 
-      return res.status(200).json({ reply: result.text, model: result.model });
+    const data = await apiRes.json();
+    if (!apiRes.ok) {
+      return res.status(502).json({ error: data?.error?.message || 'AI yanıt veremedi.' });
     }
 
-    return res.status(400).json({ error: 'Geçersiz istek modu.' });
+    const fullText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    let reply = fullText;
+    let action = null;
+
+    const match = fullText.match(/<KFLOW_ACTION>([\s\S]*?)<\/KFLOW_ACTION>/);
+    if (match) {
+      reply = fullText.replace(match[0], '').trim();
+      try {
+        action = sanitizeAction(JSON.parse(match[1].trim()));
+      } catch {
+        action = null;
+      }
+    }
+
+    return res.status(200).json({ reply: reply || '...', action });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: err.message || 'Sunucu hatası.' });
   }
-};
+}
